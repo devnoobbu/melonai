@@ -20,7 +20,7 @@ projects/<name>/
 - The folder name (slug) is made from the project name when you add it and does not change when you rename the project.
 
 ## Setup
-1. `npm install` and `npm --prefix dashboard install`
+1. `npm install` (also installs the dashboard's packages). `npm run platform` does this for you on its first run, when dependencies are missing; after pulling new dependencies, run `npm install` again.
 2. Optional: copy `.env.example` to `.env` for the platform settings (OpenAI, Jira). They can also be set on the Settings page.
 3. Start the dashboard (below), add a project in the side menu, then fill in `projects/<name>/.env` (the application under test: `BASE_URL`, test account, `APP_NAME` / `APP_DESCRIPTION` used in reports and AI prompts).
 
