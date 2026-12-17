@@ -9,6 +9,8 @@
     "dashboard:build": "npm --prefix dashboard run build",
     "ai-terminal": "tsx ai-terminal/supervisor.ts",
     "ai-terminal:service": "tsx ai-terminal/service.ts",
+    "postinstall": "cd dashboard && npm install",
+    "preplatform": "node -e \"require.resolve('tsx/package.json');require.resolve('./dashboard/node_modules/vite/package.json')\" || npm install",
     "platform": "tsx ai-terminal/supervisor.ts --all",
     "test:ai-terminal": "node --test --test-concurrency=1 --import tsx \"ai-terminal/test/*.test.ts\""
   },
