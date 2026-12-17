@@ -1,15 +1,15 @@
 {
   "name": "melon-qa",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Local QA platform: test cases, Playwright runs, bug history, reports and an AI assistant (Claude Code / Codex)",
   "scripts": {
     "server": "tsx server/index.ts",
     "dashboard": "concurrently -n api,ui -c blue,green \"npm:server\" \"npm --prefix dashboard run dev\"",
     "dashboard:build": "npm --prefix dashboard run build",
     "ai-terminal": "tsx ai-terminal/supervisor.ts",
     "ai-terminal:service": "tsx ai-terminal/service.ts",
-    "postinstall": "cd dashboard && npm install",
+    "postinstall": "cd dashboard && npm install && npm run build",
     "preplatform": "node -e \"require.resolve('tsx/package.json');require.resolve('./dashboard/node_modules/vite/package.json')\" || npm install",
     "platform": "tsx ai-terminal/supervisor.ts --all",
     "test:ai-terminal": "node --test --test-concurrency=1 --import tsx \"ai-terminal/test/*.test.ts\""

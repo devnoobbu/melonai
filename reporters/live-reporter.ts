@@ -36,10 +36,11 @@ export default class LiveReporter implements Reporter {
     const skipReason = test.annotations.find((a) => a.type === 'skip')?.description;
     const error = result.error?.message?.replace(ANSI, '').slice(0, 4000) ?? (result.status === 'skipped' ? skipReason : undefined);
     const screenshot = result.attachments.find((a) => a.name === 'screenshot')?.path;
+    const trace = result.attachments.find((a) => a.name === 'trace')?.path;
     if (id) {
       if (isScenario(id)) emitStages(id, result.attachments);
       const status = result.status === 'passed' ? 'Passed' : result.status === 'skipped' ? 'Blocked' : 'Failed';
-      emit('END', { id, status, durationMs: result.duration, error, screenshot });
+      emit('END', { id, status, durationMs: result.duration, error, screenshot, trace });
     } else if (result.status !== 'passed' && result.status !== 'skipped') {
       emit('SETUP_ERROR', { title: test.title, error }); // e.g. login failed
     }

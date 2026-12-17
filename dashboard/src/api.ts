@@ -8,7 +8,10 @@ export interface TestCase {
   last_status: string | null; last_run_id: number | null; last_run_at: string | null;
   last_duration_ms: number | null; last_error: string | null; last_comment: string | null; overridden: number; reviewed: number; auto_status: string | null;
   reg_status: string | null; reg_no: number | null; // latest regression result (information only, never the case's SIT status)
+  flips: number; // Pass↔Fail changes in the last 10 SIT results (server/insights.ts); 2+ = flaky
 }
+export const FLAKY_FLIPS = 2;
+export const isFlaky = (c: { flips?: number }) => (c.flips ?? 0) >= FLAKY_FLIPS;
 
 /** The editable text of a test case, in the order the editor shows it (labels match server/cases.ts). */
 export const CASE_FIELD_LABELS = {
@@ -40,6 +43,22 @@ export interface Run {
 export interface AutomationSettings {
   loginRetry: boolean; loginRetryWaitMin: number; loginRetryMax: number;
   autoReview: boolean; autoFix: boolean; maxMinutes: number; maxAttempts: number; rerunAfterFix: boolean; model: string;
+  readyPassPct: number; readyMaxHigh: number; readyAcPct: number; readyRunAgeH: number;
+  scheduleOn: boolean; scheduleTrack: 'sit' | 'regression' | 'e2e' | 'sanity' | 'uam'; scheduleTime: string; scheduleDays: number[]; webhookUrl: string;
+  nextScheduledRun?: string | null; // read only
+}
+export interface KnowledgeDoc { id: string; name: string; ext: string; size: number; description: string; uploadedAt: string; file: string; text: string | null; textError?: string; usedFor: string[] }
+export type KnowledgePreview =
+  | { kind: 'native' }
+  | { kind: 'sheets'; sheets: { name: string; rows: string[][]; more: number }[] }
+  | { kind: 'markdown' | 'text'; content: string; truncated: boolean; note?: string }
+  | { kind: 'none'; note: string };
+export interface JiraDraft { projectKey: string; summary: string; description: string; priority: string; hasScreenshot: boolean }
+export type Level = 'red' | 'yellow' | 'green';
+export interface Readiness {
+  verdict: Level;
+  checks: { label: string; level: Level; detail: string; where: string }[];
+  numbers: { cases: number; passed: number; passPct: number; highBugs: number; bugs: number; acTotal: number; acCovered: number; flaky: number; lastRunAt: string | null };
 }
 export type BackupPart = 'database' | 'knowledge' | 'screenshots' | 'exports' | 'aiChats' | 'passwords';
 export interface BackupSettings {
@@ -65,7 +84,7 @@ export interface AutoReview {
 
 export interface RunResult {
   run_id: number; test_case_id: string; status: string; duration_ms: number | null;
-  error: string | null; screenshot: string | null; name?: string; module?: string;
+  error: string | null; screenshot: string | null; trace?: string | null; name?: string; module?: string;
 }
 
 export interface Bug {
@@ -147,9 +166,9 @@ export class ImportRejected extends Error {
   constructor(message: string, public problems: string[]) { super(message); }
 }
 
-export interface TestDataItem { id: number; category: string; label: string; value: string; notes: string; hasSecret: boolean; updated_at: string }
+export interface TestDataItem { id: number; category: string; label: string; value: string; secret: string; env: string; secret_env: string; notes: string; updated_at: string }
 /** secret: left out = keep the current one, "" = remove it. */
-export interface TestDataInput { category: string; label: string; value: string; notes: string; secret?: string }
+export interface TestDataInput { category: string; label: string; value: string; secret: string; env: string; secret_env: string; notes: string }
 
 /** Regression track (server/regression.ts): its own runs (Regression #n), latest status per case and issues. */
 export interface RegressionRun extends Run { reg_no: number }
@@ -200,7 +219,9 @@ export interface E2eChange { field: string; old_value: string | null; new_value:
 /** The scenario suites with their own tab: E2E (/api/e2e, E2E-001...) and Sanity (/api/sanity, SAN-001...). Same API shape. */
 export type SuiteKey = 'e2e' | 'sanity';
 
-export interface RunDetail extends Run { log: string; results: RunResult[] }
+export interface RunProgress { total: number; done: number; current: string[]; etaMs: number }
+export interface RunChanges { previousRunId: number | null; newlyFailing: string[]; newlyFixed: string[]; newCases: string[]; slower: { id: string; was: number; now: number }[] }
+export interface RunDetail extends Run { log: string; results: RunResult[]; progress: RunProgress | null; changes: RunChanges | null }
 export interface HistoryItem extends RunResult { started_at: string; run_status: string }
 
 export interface Scenario { id: string; title: string; description: string; requirement: string; priority: string; preconditions: string; expected: string }
@@ -388,7 +409,6 @@ export const api = {
   saveUserStory: (code: string, fields: Partial<UserStoryInput>, reason: string, create = false) =>
     req<{ code: string; changed: string[] }>(`/api/user-stories/${encodeURIComponent(code)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields, reason, create }) }),
   testData: () => req<{ categories: string[]; items: TestDataItem[] }>('/api/test-data'),
-  testDataSecret: (id: number) => req<{ secret: string }>(`/api/test-data/${id}/secret`).then((r) => r.secret),
   createTestData: (b: TestDataInput) => post('/api/test-data', b) as Promise<{ id: number }>,
   updateTestData: (id: number, b: Partial<TestDataInput>) => req<any>(`/api/test-data/${id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),
   deleteTestData: (id: number) => req<any>(`/api/test-data/${id}`, { method: 'DELETE' }),
@@ -398,6 +418,7 @@ export const api = {
   startRun: (opts: { ids?: string[]; module?: string; headed?: boolean }) => post('/api/runs', opts) as Promise<{ runId: number }>,
   rerunRun: (id: number) => post(`/api/runs/${id}/rerun`) as Promise<{ runId: number; count: number }>,
   cancel: () => post('/api/runs/cancel'),
+  openTrace: (runId: number, caseId: string) => post(`/api/runs/${runId}/trace/${encodeURIComponent(caseId)}`),
   regression: () => req<RegressionOverview>('/api/regression'),
   startRegression: (opts: { scope?: 'suite' | 'all'; ids?: string[]; headed?: boolean }) => post('/api/regression/runs', opts) as Promise<{ runId: number }>,
   regressionReport: (runId: number) => req<RegressionReport>(`/api/regression/runs/${runId}/report`),
@@ -410,6 +431,15 @@ export const api = {
   autoReview: (runId: number) => req<AutoReview | null>(`/api/runs/${runId}/auto-review`),
   queueReview: (runId: number, autofix: boolean) => post(`/api/runs/${runId}/auto-review`, { autofix }) as Promise<AutoReview>,
   automationSettings: () => req<AutomationSettings>('/api/settings/automation'),
+  readiness: () => req<Readiness>('/api/readiness'),
+  knowledge: () => req<{ docs: KnowledgeDoc[]; allowed: string[]; maxBytes: number }>('/api/knowledge'),
+  uploadKnowledge: (file: File) => req<KnowledgeDoc>(`/api/knowledge?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file }),
+  patchKnowledge: (id: string, description: string) => req<KnowledgeDoc>(`/api/knowledge/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description }) }),
+  removeKnowledge: (id: string) => req<{ ok: true }>(`/api/knowledge/${id}`, { method: 'DELETE' }),
+  knowledgePreview: (id: string) => req<KnowledgePreview>(`/api/knowledge/${id}/preview`),
+  jiraDraft: (id: string) => req<JiraDraft>(`/api/bugs/${encodeURIComponent(id)}/jira/draft`),
+  createJiraBug: (id: string, d: Omit<JiraDraft, 'hasScreenshot'>) => post(`/api/bugs/${encodeURIComponent(id)}/jira/create`, d) as Promise<{ key: string; url: string; attachError: string }>,
+  testWebhook: () => post('/api/settings/automation/test-webhook'),
   saveAutomationSettings: (b: Partial<AutomationSettings>) => req<AutomationSettings>('/api/settings/automation', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),
   backup: () => req<BackupStatus>('/api/backup'),
   saveBackupSettings: (b: Partial<BackupSettings>) => req<BackupStatus>('/api/backup/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),

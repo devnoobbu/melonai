@@ -2,7 +2,7 @@
 
 A Melon QA project. Everything in this folder belongs to this project only:
 
-- `.env`: the application under test (`APP_NAME`, `BASE_URL`) and the test accounts. It is git-ignored.
+- Settings (`BASE_URL`, the test account...) are the project's test data (dashboard, Test data tab), stored in `data/dashboard.db`. `playwright.config.ts` turns every item with an automation variable into that environment variable.
 - `playwright.config.ts`: the Playwright projects the dashboard runs: `chromium` (Test cases tab), `e2e`, `sanity` and `uam`.
 - `tests/`: the automation. A test case is "automated" when a test's title starts with its ID, e.g. `test('TC-001 Sign in', ...)`.
   - `tests/e2e/`, `tests/sanity/`: scenarios built with `tests/e2e/framework` (`runJourney`, stages and checks).

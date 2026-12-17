@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+import { confirmDialog } from './Dialog';
 
 // A real PowerShell in the project folder (server/shell.ts). The shell keeps running when you switch tabs;
 // coming back re-attaches to it with its recent output.
@@ -113,7 +114,7 @@ export default function ShellPage() {
   };
 
   const restart = async () => {
-    if (id && state === 'running' && !confirm('Close this shell and start a new one?')) return;
+    if (id && state === 'running' && !(await confirmDialog({ title: 'Close this shell and start a new one?', message: 'Anything still running in it is stopped.', confirmLabel: 'Restart shell', danger: true }))) return;
     if (id) await fetch(`/api/shell/${id}`, { method: 'DELETE' }).catch(() => {});
     setId(null); setState('connecting'); setGeneration((g) => g + 1);
   };

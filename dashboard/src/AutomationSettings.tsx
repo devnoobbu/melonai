@@ -74,7 +74,79 @@ export default function AutomationSettingsPanel() {
           full runs, test case edits, web access) is refused at once and listed in the report.
         </p>
       </div>
+
+      <div className="bug-field">
+        <div className="field-label">Scheduled run</div>
+        <label className="check">
+          <input type="checkbox" checked={s.scheduleOn} onChange={(e) => save({ scheduleOn: e.target.checked })} /> Run by itself on a schedule
+        </label>
+        <div className="auto-nums">
+          <label className="auto-num"><span>Run</span>
+            <select value={s.scheduleTrack} onChange={(e) => save({ scheduleTrack: e.target.value as AutomationSettings['scheduleTrack'] })}>
+              {TRACKS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+          <label className="auto-num"><span>at</span>
+            <input type="time" value={s.scheduleTime} onChange={(e) => e.target.value && save({ scheduleTime: e.target.value })} />
+          </label>
+        </div>
+        <div className="sched-days" role="group" aria-label="Days">
+          {DAYS.map((d, i) => (
+            <label key={d} className={'chip' + (s.scheduleDays.includes(i) ? ' on' : '')}>
+              <input type="checkbox" hidden checked={s.scheduleDays.includes(i)}
+                onChange={() => save({ scheduleDays: s.scheduleDays.includes(i) ? s.scheduleDays.filter((x) => x !== i) : [...s.scheduleDays, i] })} />{d}
+            </label>
+          ))}
+        </div>
+        <p className="muted small">
+          {s.scheduleOn ? (s.nextScheduledRun ? `Next: ${new Date(s.nextScheduledRun).toLocaleString()}. ` : 'No day picked. ') : ''}
+          Runs in the background (no browser window). This laptop and the dashboard must be on at that time; a run missed by more than 3 hours is skipped, and one that meets another run waits for it.
+        </p>
+      </div>
+
+      <div className="bug-field">
+        <div className="field-label">Message after each run (Teams / Slack)</div>
+        <WebhookField value={s.webhookUrl} onSave={(webhookUrl) => save({ webhookUrl })} />
+        <p className="muted small">
+          Paste an incoming-webhook URL of a Teams channel (Workflows → "Post to a channel when a webhook request is received") or Slack.
+          After every finished run of this project, it posts the result, the counts and what newly failed or got fixed. Leave empty for no message.
+        </p>
+      </div>
+
+      <div className="bug-field">
+        <div className="field-label">Release readiness (QA Updates)</div>
+        <div className="auto-nums">
+          <NumberField label="Go needs" value={s.readyPassPct} min={0} max={100} unit="% passing" onSave={(n) => save({ readyPassPct: n })} />
+          <NumberField label="and at most" value={s.readyMaxHigh} min={0} max={100} unit="open High bugs" onSave={(n) => save({ readyMaxHigh: n })} />
+        </div>
+        <div className="auto-nums">
+          <NumberField label="Warn below" value={s.readyAcPct} min={0} max={100} unit="% criteria covered" onSave={(n) => save({ readyAcPct: n })} />
+          <NumberField label="Warn when the last run is older than" value={s.readyRunAgeH} min={1} max={720} unit="hours" onSave={(n) => save({ readyRunAgeH: n })} />
+        </div>
+        <p className="muted small">Red (No-go): pass rate more than 10 points under the target, too many High bugs, or never run. Yellow: under target, flaky tests, gaps in coverage or an old run.</p>
+      </div>
       {msg && <p className="small" style={{ color: msg.ok ? 'var(--pass)' : 'var(--fail)' }}>{msg.text}</p>}
+    </div>
+  );
+}
+
+const TRACKS: [AutomationSettings['scheduleTrack'], string][] = [['sanity', 'Sanity'], ['sit', 'All automated test cases (SIT)'], ['regression', 'Regression suite'], ['e2e', 'E2E scenarios'], ['uam', 'Access (UAM)']];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function WebhookField({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  const [test, setTest] = useState('');
+  useEffect(() => setV(value), [value]);
+  const send = async () => {
+    setTest('Sending…');
+    try { await api.testWebhook(); setTest('Sent: check the channel.'); } catch (e) { setTest((e as Error).message); }
+  };
+  return (
+    <div className="webhook">
+      <input type="url" value={v} placeholder="https://…webhook.office.com/… or https://hooks.slack.com/…" style={{ width: '100%' }}
+        onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} onKeyDown={(e) => e.key === 'Enter' && v !== value && onSave(v)} />
+      <button className="btn small-btn" disabled={!value || v !== value} onClick={send}>Send a test message</button>
+      {test && <span className="muted small"> {test}</span>}
     </div>
   );
 }

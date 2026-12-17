@@ -45,4 +45,5 @@ export const projectsApi = {
     fetch('/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, description }) }).then((r) => json<Project>(r)),
   update: (slug: string, patch: { name?: string; description?: string }) =>
     fetch(`/api/projects/${encodeURIComponent(slug)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }).then((r) => json<Project>(r)),
+  remove: (slug: string) => fetch(`/api/projects/${encodeURIComponent(slug)}`, { method: 'DELETE' }).then((r) => json<{ ok: true }>(r)),
 };

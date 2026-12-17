@@ -14,7 +14,7 @@ interface NextReview {
   project: string;            // the Melon QA project of the run (set by the watcher)
   runId: number; autofix: boolean;
   settings: { maxMinutes: number; maxAttempts: number; model: string };
-  cases: { id: string; status: string; error: string | null; screenshot: string | null; name: string | null; module: string | null; feature: string | null }[];
+  cases: { id: string; status: string; error: string | null; screenshot: string | null; name: string | null; module: string | null; feature: string | null; flips?: number; trace?: string | null }[];
 }
 
 async function qa<T>(project: string, method: string, url: string, body?: unknown): Promise<T> {
@@ -73,7 +73,9 @@ function promptText(n: NextReview, log: string) {
     `Result: ${c.status}`,
     c.error ? `Error:\n${c.error.slice(0, 2500)}` : 'Error: (none recorded)',
     c.screenshot ? `Screenshot: projects/${n.project}/data/artifacts/${c.screenshot}` : 'Screenshot: none',
-  ].join('\n')).join('\n\n');
+    c.trace ? `Playwright trace: projects/${n.project}/data/artifacts/${c.trace}` : '',
+    (c.flips ?? 0) >= 2 ? `History: FLAKY, passed and failed in turn ${c.flips} times in its last 10 runs. Look for an automation or environment cause (timing, waits, data, sign-in) before calling it an app bug.` : '',
+  ].filter(Boolean).join('\n')).join('\n\n');
   return `Review the ${n.cases.length} failed case(s) of dashboard run #${n.runId}${n.autofix ? ' and fix the automation issues' : ''}.\n\n${cases}\n\n## End of the run log\n\`\`\`\n${log.slice(-4000)}\n\`\`\``;
 }
 

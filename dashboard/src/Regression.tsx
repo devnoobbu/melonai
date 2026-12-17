@@ -5,6 +5,7 @@ import RegressionRunPanel, { regBadge, fmtTime, fmtDur } from './RegressionRepor
 import SearchToggle from './SearchToggle';
 import ShotLink from './ShotLink';
 import { statusLabel } from './status';
+import { confirmDialog } from './Dialog';
 
 // Regression tab: its own runs (Regression #1, #2...), statuses and issues. Nothing here changes the SIT statuses, the
 // Bugs / Blocked tabs or the Test Report; a finding reaches SIT only through "Promote to SIT".
@@ -275,7 +276,7 @@ function RegressionCaseDrawer({ tc, id, busy, onRun, onChanged, onClose }: {
             <div className="field">
               <div className="field-label">Promote to SIT</div>
               <p className="muted small">Copies this {tc!.status} result to the case's SIT status (as a logged tester correction), so it shows on the Bugs / Blocked tabs and in the Test Report. The next SIT run of the case replaces it.</p>
-              <button className="btn small-btn danger" onClick={() => confirm(`Mark ${id} as ${tc!.status} in SIT (from Regression #${tc!.reg_no})?\n\nThis replaces any SIT correction on the case and is logged in both histories.`)
+              <button className="btn small-btn danger" onClick={async () => (await confirmDialog({ title: `Mark ${id} as ${tc!.status} in SIT?`, message: `From Regression #${tc!.reg_no}. This replaces any SIT correction on the case and is logged in both histories.`, confirmLabel: 'Promote to SIT', danger: true }))
                 && act(() => api.promoteToSit(id, comment), `Promoted to SIT as ${tc!.status}.`)}>Promote to SIT as {tc!.status}</button>
             </div>
           )}

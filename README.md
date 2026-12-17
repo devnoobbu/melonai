@@ -7,12 +7,10 @@ Each application you test is a **project**. The side menu of the dashboard lists
 
 ```
 projects/<name>/
-  .env                  the application under test: BASE_URL, APP_NAME, APP_DESCRIPTION, TEST_USERNAME, TEST_PASSWORD, HEADLESS (git-ignored)
-  .env.example          the same keys, blank
   playwright.config.ts  Playwright projects: chromium (tests/), e2e, sanity, uam
   tests/                the specs and page objects of this project
   test-cases/           optional: a workbook (sheet "Test Case") that seeds an empty project
-  data/                 dashboard.db, runs, screenshots, backups, Melon Chat chats and knowledge (git-ignored)
+  data/                 dashboard.db (incl. test data: BASE_URL, TEST_USERNAME, TEST_PASSWORD...), runs, screenshots, backups, Melon Chat chats and knowledge (git-ignored)
   project.json          name, description, created
 ```
 - Every request names its project (header `x-melon-project`, or `?project=` for images and downloads); a request with no project is refused.
@@ -20,13 +18,13 @@ projects/<name>/
 - The folder name (slug) is made from the project name when you add it and does not change when you rename the project.
 
 ## Setup
-1. `npm install` (also installs the dashboard's packages). `npm run platform` does this for you on its first run, when dependencies are missing; after pulling new dependencies, run `npm install` again.
+1. `npm install` (also installs and builds the dashboard; the built UI in `dashboard/dist` is not kept in git). `npm run platform` does this for you on its first run, when dependencies are missing; after pulling new dependencies, run `npm install` again.
 2. Optional: copy `.env.example` to `.env` for the platform settings (Jira). They can also be set on the Settings page.
-3. Start the dashboard (below). On a new install the first screen sets up the AI login: install and log in to Claude Code or Codex (at least one; one login shared by every project, under AI Integration in the side menu). Then add a project, then fill in `projects/<name>/.env` (the application under test: `BASE_URL`, test account, `APP_NAME` / `APP_DESCRIPTION` used in reports and AI prompts).
+3. Start the dashboard (below). On a new install the first screen sets up the AI login: install and log in to Claude Code or Codex (at least one; one login shared by every project, under AI Integration in the side menu). Then add a project and fill in its Test data tab (the application under test: `BASE_URL` under Environments, the test account and password under Accounts). The project's name and description are used in reports and AI prompts.
 
 ## Dashboard
 ```
-npm run dashboard:build   # once, then open http://localhost:3001
+npm run dashboard:build   # rebuild the UI after changes (npm install builds it), then open http://localhost:3001
 npm run server            # API + built UI + SQLite (projects/<name>/data/dashboard.db)
 npm run dashboard         # dev mode: API on :3001, UI with hot reload on :5173
 ```
@@ -68,7 +66,7 @@ Run a project's tests without the dashboard:
 npx playwright test --config projects/<name>/playwright.config.ts
 npx playwright show-report projects/<name>/playwright-report
 ```
-The config reads `projects/<name>/.env` (`HEADLESS=false` shows the browser).
+The config reads the project's test data from `projects/<name>/data/dashboard.db` (`HEADLESS=false` in the shell shows the browser).
 
 ## Test suite
 Every test case in a project has a test whose title starts with its ID (`test('TC-001 Sign in with a valid account', ...)`) in that project's `tests/`. A new project gets the helpers only: `tests/helpers/blocked.ts` and the E2E journey framework in `tests/e2e/framework/` (see the project's README.md). Write the specs and page objects for your application there, or ask the Melon Chat to.

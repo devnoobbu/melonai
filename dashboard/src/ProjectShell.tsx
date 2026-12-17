@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import App from './App';
 import AiIntegrationPage, { aiReady } from './AiIntegration';
 import { currentProject, Project, projectsApi, setCurrentProject } from './project';
+import { promptDialog } from './Dialog';
 
 // The Melon QA frame: a side menu of projects (collapsible) and, next to it, the whole dashboard of the chosen project.
 // A project is a world of its own: switching remounts the dashboard, so nothing (lists, filters, open chats) carries over.
@@ -101,6 +102,19 @@ export default function ProjectShell() {
 
   const project = projects?.find((p) => p.slug === active) ?? null;
 
+  // Typing the name guards against a mis-click: this removes the project's whole folder and cannot be undone.
+  const remove = async () => {
+    if (!project) return;
+    const typed = await promptDialog({
+      title: `Delete "${project.name}"?`,
+      message: 'Everything in it is removed: test cases, runs, screenshots, settings and chats. This cannot be undone.',
+      input: { label: 'Type the project name to confirm', placeholder: project.name, mustMatch: project.name },
+      confirmLabel: 'Delete project', danger: true,
+    });
+    if (typed === null) return;
+    try { await projectsApi.remove(project.slug); setAiOpen(false); await load(); } catch (e) { setError((e as Error).message); }
+  };
+
   return (
     <div className={'melon-shell' + (collapsed ? ' collapsed' : '')}>
       <aside className="project-nav" aria-label="Projects">
@@ -126,6 +140,12 @@ export default function ProjectShell() {
               {!collapsed && <span className="project-name">New project</span>}
             </button>
           )}
+        {project && (
+          <button className="project-item project-delete" onClick={remove} title={`Delete ${project.name}`} aria-label={`Delete ${project.name}`}>
+            <span className="project-avatar">×</span>
+            {!collapsed && <span className="project-name">Delete project</span>}
+          </button>
+        )}
         <button className={'project-item project-ai' + (aiOpen ? ' on' : '')} onClick={() => setAiOpen(true)} title="AI Integration: Claude Code and Codex, shared by every project" aria-label="AI Integration" aria-current={aiOpen ? 'page' : undefined}>
           <span className="project-avatar">AI</span>
           {!collapsed && <span className="project-name">AI Integration</span>}

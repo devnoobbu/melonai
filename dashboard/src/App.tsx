@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ResultEditor } from './Bugs';
 import { Timeline } from './History';
 import IssuesPage from './Issues';
-import ShotLink from './ShotLink';
+import ShotLink, { TraceButton } from './ShotLink';
 import SettingsPage from './Settings';
 import ReportPage from './Report';
 import TrashPage from './Trash';
@@ -24,11 +24,34 @@ import AutoReviewPanel from './AutoReview';
 import RegressionPage from './Regression';
 import E2EPage from './E2E';
 import UamPage from './Uam';
-import { api, caseFields, TestCase, Run, RunDetail, HistoryItem, CaseGroup, RegressionOverview, UserStorySummary } from './api';
+import { isFlaky, RunProgress, RunChanges, api, caseFields, TestCase, Run, RunDetail, HistoryItem, CaseGroup, RegressionOverview, UserStorySummary } from './api';
 import { statusLabel } from './status';
-import type { Project } from './project';
+import { projectKey, type Project } from './project';
 
+import KnowledgePage from './Knowledge';
+import { confirmDialog } from './Dialog';
 const ShellPage = lazy(() => import('./Shell')); // xterm.js is large, only load it when the tab opens
+
+type Tab = 'cases' | 'runs' | 'regression' | 'e2e' | 'sanity' | 'uam' | 'bugs' | 'report' | 'stories' | 'data' | 'knowledge' | 'ai' | 'shell' | 'trash' | 'settings';
+// The tab bar shows groups; a group with several pages shows them as chips under the bar. Each page keeps its own tab id
+// (saved tabs and links keep working), and a group reopens the page last used in it.
+const TAB_GROUPS: { id: string; label: string; title?: string; end?: boolean; tabs: [Tab, string, string?][] }[] = [
+  { id: 'cases', label: 'Test cases', tabs: [['cases', 'Test cases']] },
+  { id: 'runs', label: 'Runs', tabs: [
+    ['runs', 'SIT runs', 'Run history of the test cases: sets their status, Bugs & Blocked and the Test Report'],
+    ['regression', '↺ Regression', 'Regression runs: own counter, results and issues, kept apart from SIT and the Test Report'],
+    ['e2e', '⇄ E2E', 'End-to-end scenarios across modules: own list, runs and stage results, kept apart from the test cases'],
+    ['sanity', '✓ Sanity', 'Sanity check after each Dev deployment: short scenarios that every role signs in and each core transaction works once'],
+    ['uam', '🔐 Access', 'User access management: test cases that check the roles work as intended, kept apart from the Test cases tab'],
+  ] },
+  { id: 'bugs', label: 'Bugs & Blocked', tabs: [['bugs', 'Bugs & Blocked']] },
+  { id: 'reports', label: 'Reports', tabs: [['report', 'QA Updates'], ['stories', '📘 User stories']] },
+  { id: 'data', label: '🗂 Project', tabs: [['data', 'Test data', 'Environments, accounts and input data the automation uses'], ['knowledge', '📚 Knowledge', 'Reference documents (BRD, specs, export templates) with a preview']] },
+  { id: 'ai', label: 'Melon Chat', tabs: [['ai', 'Melon Chat']] },
+  { id: 'more', label: '⚙', title: 'Settings, Trash and Shell', end: true, tabs: [['settings', '⚙ Settings'], ['trash', '🗑 Trash'], ['shell', '>_ Shell']] },
+];
+const TAB_ORDER = TAB_GROUPS.flatMap((g) => g.tabs.map((t) => t[0]));
+const groupOf = (t: Tab) => TAB_GROUPS.find((g) => g.tabs.some((x) => x[0] === t))!;
 
 const NOT_AUTOMATED = 'Not Automated';
 const NOT_RUN = 'Not Run Yet';
@@ -50,12 +73,26 @@ const runDuration = (r: Run) =>
 
 export default function App({ project, onOpenAiSetup }: { project: Project; onOpenAiSetup: () => void }) {
   const [reg, setReg] = useState<RegressionOverview | null>(null);
-  const [savedTab, setTab] = usePersisted<'cases' | 'runs' | 'regression' | 'e2e' | 'sanity' | 'uam' | 'bugs' | 'blocked' | 'report' | 'stories' | 'data' | 'ai' | 'shell' | 'trash' | 'settings'>('tab', 'cases');
-  const tab = savedTab === 'blocked' ? 'bugs' : savedTab; // Bugs and Blocked are one tab now
+  const [savedTab, setSavedTab] = usePersisted<Tab | 'blocked'>('tab', 'cases');
+  const tab: Tab = savedTab === 'blocked' || !TAB_ORDER.includes(savedTab) ? (savedTab === 'blocked' ? 'bugs' : 'cases') : savedTab; // Bugs and Blocked are one tab now
+  const [lastInGroup, setLastInGroup] = usePersisted<Record<string, Tab>>('tabLast', {});
+  const setTab = (t: Tab) => { setSavedTab(t); setLastInGroup({ ...lastInGroup, [groupOf(t).id]: t }); };
+  const group = groupOf(tab);
+  const [knowledgeKey, setKnowledgeKey] = useState(0);
+  // Melon Chat's knowledge list opens a document here (window event: the chat panel sits a few components away).
+  useEffect(() => {
+    const open = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id) try { localStorage.setItem(projectKey('knowledge.selected'), JSON.stringify(id)); } catch { /* storage unavailable */ }
+      setTab('knowledge');
+      setKnowledgeKey((k) => k + 1); // remount when the page is already open, so it picks the document up
+    };
+    window.addEventListener('melon:open-knowledge', open);
+    return () => window.removeEventListener('melon:open-knowledge', open);
+  });
   // slide direction: the new tab enters from the side it sits on, relative to the previous tab
-  const tabOrder = ['cases', 'runs', 'regression', 'e2e', 'sanity', 'uam', 'bugs', 'report', 'stories', 'data', 'ai', 'shell', 'trash', 'settings'];
   const prevTab = useRef(tab);
-  const slide = tabOrder.indexOf(tab) >= tabOrder.indexOf(prevTab.current) ? 'from-right' : 'from-left';
+  const slide = TAB_ORDER.indexOf(tab) >= TAB_ORDER.indexOf(prevTab.current) ? 'from-right' : 'from-left';
   useEffect(() => { prevTab.current = tab; }, [tab]);
   const [cases, setCases] = useState<TestCase[]>([]);
   const [groups, setGroups] = useState<CaseGroup[]>([]);
@@ -137,7 +174,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
     const needle = q.trim().toLowerCase();
     return cases.filter((c) =>
       inScope(c) &&
-      (!statusF || statusLabel(effectiveStatus(c)) === statusF) &&
+      (!statusF || (statusF === 'flaky' ? isFlaky(c) : statusLabel(effectiveStatus(c)) === statusF)) &&
       (!groupF || (groupF === 'none' ? !c.group_ids.length : c.group_ids.includes(Number(groupF)))) &&
       (!needle || `${c.id} ${c.name} ${c.feature}`.toLowerCase().includes(needle)));
   }, [cases, q, inScope, statusF, groupF]);
@@ -153,6 +190,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
       // a stopped run's Not Run counts as failed; a tester's reset to Not executed does not
       failed: count('Failed') + cases.filter((c) => c.last_status === 'Not Run' && !c.overridden).length,
       blocked: count('Blocked'),
+      flaky: cases.filter(isFlaky).length,
     };
   }, [cases]);
 
@@ -201,7 +239,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
           <p className="sub">{project.description || 'Test automation dashboard'}</p>
         </div>
         <div className="actions">
-          {busy && <button className="btn danger" onClick={() => { if (confirm(`Stop run #${activeRunId}?\n\nThe tests that are still running or waiting will not finish.`)) api.cancel().then(refresh); }}>Stop run #{activeRunId}</button>}
+          {busy && <button className="btn danger" onClick={async () => { if (await confirmDialog({ title: `Stop run #${activeRunId}?`, message: 'The tests that are still running or waiting will not finish.', confirmLabel: 'Stop run', danger: true })) api.cancel().then(refresh); }}>Stop run #{activeRunId}</button>}
           <button className="btn primary" disabled={busy || (!!selected.size && !selectedAutomated.length) || (!selected.size && !!storyF && !storyRunIds.length)} onClick={() => start(runTarget.opts)} title={runTarget.title}>
             <AutoWidth>{busy ? 'Running…' : runTarget.label}</AutoWidth>
           </button>
@@ -230,26 +268,28 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
           hint={`${stats.passedAuto} by automation${stats.passed > stats.passedAuto ? ` · ${stats.passed - stats.passedAuto} manual` : ''}`} />
         <Card label="Failing (latest)" value={stats.failed} tone="fail" />
         <Card label="Blocked (latest)" value={stats.blocked} hint="not counted as passed" />
+        <Card label="🌀 Flaky" value={stats.flaky} tone={stats.flaky ? 'fail' : undefined} hint="pass ↔ fail 2+ times in the last 10 runs" />
         <Card label="Runs" value={runs.length} hint={runs[0] ? `last: ${runs[0].status}` : 'none yet'} />
       </section>
       )}
 
-      <nav className="tabs" ref={setTabsEl}>
-        <button className={tab === 'cases' ? 'on' : ''} onClick={() => setTab('cases')}>Test cases</button>
-        <button className={tab === 'runs' ? 'on' : ''} onClick={() => setTab('runs')}>Run history</button>
-        <button className={tab === 'regression' ? 'on' : ''} onClick={() => setTab('regression')} title="Regression runs: own counter, results and issues, kept apart from SIT and the Test Report">↺ Regression</button>
-        <button className={tab === 'e2e' ? 'on' : ''} onClick={() => setTab('e2e')} title="End-to-end scenarios across modules: own list, runs and stage results, kept apart from the test cases">⇄ E2E</button>
-        <button className={tab === 'sanity' ? 'on' : ''} onClick={() => setTab('sanity')} title="Sanity check after each Dev deployment: short scenarios that every role signs in and each core transaction works once">✓ Sanity</button>
-        <button className={tab === 'uam' ? 'on' : ''} onClick={() => setTab('uam')} title="User access management: test cases that check the roles work as intended, kept apart from the Test cases tab">🔐 Access</button>
-        <button className={tab === 'bugs' ? 'on' : ''} onClick={() => setTab('bugs')}>Bugs &amp; Blocked</button>
-        <button className={tab === 'report' ? 'on' : ''} onClick={() => setTab('report')}>QA Updates</button>
-        <button className={tab === 'stories' ? 'on' : ''} onClick={() => setTab('stories')}>📘 User stories</button>
-        <button className={tab === 'data' ? 'on' : ''} onClick={() => setTab('data')}>🗂 Test data</button>
-        <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}><Spark size={18} /> Melon Chat</button>
-        <button className={tab === 'shell' ? 'on' : ''} onClick={() => setTab('shell')} title="Shell" aria-label="Shell">&gt;_</button>
-        <button className={'tab-end' + (tab === 'trash' ? ' on' : '')} onClick={() => setTab('trash')} title="Trash" aria-label="Trash">🗑</button>
-        <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')} title="Settings" aria-label="Settings">⚙</button>
-      </nav>
+      <div className="tabbar" ref={setTabsEl}>
+        <nav className="tabs">
+          {TAB_GROUPS.map((g) => (
+            <button key={g.id} className={(g.end ? 'tab-end' : '') + (group.id === g.id ? ' on' : '')} title={g.title} aria-label={g.title}
+              onClick={() => setTab(lastInGroup[g.id] && g.tabs.some((t) => t[0] === lastInGroup[g.id]) ? lastInGroup[g.id] : g.tabs[0][0])}>
+              {g.id === 'ai' && <Spark size={18} />} {g.label}
+            </button>
+          ))}
+        </nav>
+        {group.tabs.length > 1 && (
+          <div className="subtabs" role="tablist">
+            {group.tabs.map(([id, label, title]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={'chip' + (tab === id ? ' on' : '')} title={title} onClick={() => setTab(id)}>{label}</button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className={'tab-pane ' + slide} key={tab} ref={setPaneEl}>
       {tab === 'report' && <ReportPage refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} />}
@@ -257,6 +297,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
       {tab === 'ai' && <AiTerminal onOpenSettings={onOpenAiSetup} />}
       {tab === 'shell' && <Suspense fallback={<p className="muted">Loading shell…</p>}><ShellPage /></Suspense>}
       {tab === 'data' && <TestDataPage />}
+      {tab === 'knowledge' && <KnowledgePage key={knowledgeKey} />}
       {tab === 'stories' && <UserStoriesPage refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.map((c) => c.id + c.requirement_ids + c.last_status).join()} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />}
       {tab === 'trash' && <TrashPage onChanged={refresh} />}
       {tab === 'e2e' && <E2EPage key="e2e" activeRunId={activeRunId} headed={headed} onStarted={(id) => { setActiveRunId(id); refresh(); }} />}
@@ -281,6 +322,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
             <select value={statusF} onChange={(e) => setStatusF(e.target.value)}>
               <option value="">All results</option>
               {statuses.map((s) => <option key={s}>{s}</option>)}
+              <option value="flaky">🌀 Flaky</option>
             </select>
             <select value={groupF} onChange={(e) => setGroupF(e.target.value)} title="Show the cases of one group">
               <option value="">All groups</option>
@@ -319,7 +361,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
                     <td><div>{c.module}</div><div className="muted small">{c.feature}</div></td>
                     <td>{c.name}<GroupTags ids={c.group_ids} groups={groups} /></td>
                     <td><span className={'pri p-' + c.priority.toLowerCase()}>{c.priority}</span></td>
-                    <td><Badge status={effectiveStatus(c)} />{c.reg_status && <div className="muted small" title="Latest regression result (does not change the SIT result)">Reg #{c.reg_no}: {statusLabel(c.reg_status)}</div>}</td>
+                    <td><Badge status={effectiveStatus(c)} />{isFlaky(c) && <span className="flaky" title={`Flaky: passed and failed in turn ${c.flips} times in the last 10 runs`}> 🌀</span>}{c.reg_status && <div className="muted small" title="Latest regression result (does not change the SIT result)">Reg #{c.reg_no}: {statusLabel(c.reg_status)}</div>}</td>
                     <td className="muted small">{fmtTime(c.last_run_at)}</td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <button className="icon" title={c.locked ? 'Locked: click to unlock' : 'Lock: leave this case out of runs'} onClick={() => setLocked([c.id], !c.locked)}>{c.locked ? '🔒' : '🔓'}</button>
@@ -403,6 +445,32 @@ function Card({ label, value, hint, tone }: { label: string; value: number; hint
   );
 }
 
+function RunProgressBar({ p }: { p: RunProgress }) {
+  const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+  const mins = Math.max(1, Math.round(p.etaMs / 60_000));
+  return (
+    <div className="run-progress">
+      <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}><span style={{ width: pct + '%' }} /></div>
+      <div className="small"><b>{p.done}/{p.total}</b>{p.done < p.total && <> · about {mins} min left</>}{p.current.length > 0 && <span className="muted"> · now: <span className="mono">{p.current.join(', ')}</span></span>}</div>
+    </div>
+  );
+}
+
+function RunChangesBox({ c }: { c: RunChanges }) {
+  if (c.previousRunId === null) return <p className="muted small">First run of its kind: nothing to compare with.</p>;
+  const ids = (l: string[]) => l.map((id) => <span key={id} className="mono">{id} </span>);
+  const none = !c.newlyFailing.length && !c.newlyFixed.length && !c.newCases.length && !c.slower.length;
+  return (
+    <div className="run-changes">
+      <div className="small muted">Since run #{c.previousRunId}{none && ': no changes'}</div>
+      {c.newlyFailing.length > 0 && <div>🔴 <b>Newly failing ({c.newlyFailing.length})</b> {ids(c.newlyFailing)}</div>}
+      {c.newlyFixed.length > 0 && <div>🟢 <b>Newly fixed ({c.newlyFixed.length})</b> {ids(c.newlyFixed)}</div>}
+      {c.newCases.length > 0 && <div>➕ <b>New cases ({c.newCases.length})</b> {ids(c.newCases)}</div>}
+      {c.slower.length > 0 && <div>⏱ <b>Got slower ({c.slower.length})</b> {c.slower.map((s) => <span key={s.id} className="mono" title={`${fmtDur(s.was)} → ${fmtDur(s.now)}`}>{s.id} ({fmtDur(s.was)} → {fmtDur(s.now)}) </span>)}</div>}
+    </div>
+  );
+}
+
 function RunPanel({ runId, live, onChanged, onClose }: { runId: number; live: boolean; onChanged: () => void; onClose: () => void }) {
   const [run, setRun] = useState<RunDetail | null>(null);
   useEffect(() => {
@@ -424,6 +492,8 @@ function RunPanel({ runId, live, onChanged, onClose }: { runId: number; live: bo
         <button className="icon" onClick={onClose}>✕</button>
       </div>
       <p className="muted small">{run.scope} · started {fmtTime(run.started_at)}</p>
+      {run.progress && <RunProgressBar p={run.progress} />}
+      {run.changes && <RunChangesBox c={run.changes} />}
       {run.error && <pre className="err">{run.error}</pre>}
       <table>
         <thead><tr><th>ID</th><th>Test case</th><th>Result</th><th>Time</th></tr></thead>
@@ -435,6 +505,7 @@ function RunPanel({ runId, live, onChanged, onClose }: { runId: number; live: bo
                 {r.name}
                 {r.error && <pre className={r.status === 'Blocked' ? 'blocked-note' : 'err'}>{r.status === 'Blocked' ? 'Blocked: ' : ''}{r.error}</pre>}
                 {r.screenshot && <ShotLink file={r.screenshot} />}
+                {r.trace && <TraceButton runId={run.id} caseId={r.test_case_id} />}
               </td>
               <td><Badge status={r.status} /></td>
               <td className="small">{fmtDur(r.duration_ms)}</td>
@@ -475,7 +546,7 @@ function CaseDrawer({ tc, modules, groups, busy, onSaved, onSetLocked, onRun, on
     <div className="overlay" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
-          <h3><span className="mono">{tc.id}</span> <Badge status={effectiveStatus(tc)} /></h3>
+          <h3><span className="mono">{tc.id}</span> <Badge status={effectiveStatus(tc)} />{isFlaky(tc) && <span className="flaky" title={`Flaky: passed and failed in turn ${tc.flips} times in the last 10 runs`}> 🌀 flaky</span>}</h3>
           <button className="icon" onClick={onClose}>✕</button>
         </div>
         <h2>{tc.name}</h2>
@@ -545,6 +616,7 @@ function CaseDrawer({ tc, modules, groups, busy, onSaved, onSetLocked, onRun, on
         )}
         {history[0]?.error && <pre className={history[0].status === 'Blocked' ? 'blocked-note' : 'err'}>{history[0].status === 'Blocked' ? 'Blocked: ' : ''}{history[0].error}</pre>}
         {history[0]?.screenshot && <ShotLink file={history[0].screenshot} />}
+        {history[0]?.trace && <TraceButton runId={history[0].run_id} caseId={tc.id} />}
       </aside>
     </div>
   );

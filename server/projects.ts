@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Melon QA holds several projects. Each one is a folder projects/<slug>/ with its own .env (the application under test),
-// playwright.config.ts, tests/ and data/ (its dashboard database, run screenshots, exports, Melon Chat chats). The
-// platform code (dashboard/, server/, ai-terminal/) is shared. A new project starts from server/project-template.
+// Melon QA holds several projects. Each one is a folder projects/<slug>/ with its own playwright.config.ts, tests/ and
+// data/ (its dashboard database, which also holds the test data such as BASE_URL and accounts, run screenshots, exports,
+// Melon Chat chats). The platform code (dashboard/, server/, ai-terminal/) is shared. A new project starts from server/project-template.
 
 export const REPO_ROOT = path.resolve(__dirname, '..');
 export const PROJECTS_DIR = path.join(REPO_ROOT, 'projects');
@@ -55,7 +55,7 @@ function copyDir(from: string, to: string) {
   }
 }
 
-/** A new, empty project: its folder from the template, its own .env, and no test cases, runs or chats yet. */
+/** A new, empty project: its folder from the template, and no test cases, runs or chats yet. */
 export function createProject(input: { name?: unknown; description?: unknown }): Project {
   const name = String(input.name ?? '').replace(/\s+/g, ' ').trim();
   const description = String(input.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -67,11 +67,6 @@ export function createProject(input: { name?: unknown; description?: unknown }):
   const dir = projectDir(slug);
   copyDir(TEMPLATE_DIR, dir);
   for (const sub of ['tests/sanity', 'tests/uam', 'data']) fs.mkdirSync(path.join(dir, sub), { recursive: true });
-  // The template's .env becomes this project's (git-ignored) .env, named after the project.
-  const envTemplate = path.join(dir, 'env.template');
-  const env = fs.readFileSync(envTemplate, 'utf8').replace(/^APP_NAME=$/m, `APP_NAME=${name}`).replace(/^APP_DESCRIPTION=$/m, `APP_DESCRIPTION=${description}`);
-  fs.writeFileSync(path.join(dir, '.env'), env);
-  fs.renameSync(envTemplate, path.join(dir, '.env.example'));
   const readme = path.join(dir, 'README.md');
   fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace('{{name}}', name));
   const project: Project = { slug, name, description, createdAt: new Date().toISOString() };
@@ -90,16 +85,14 @@ export function updateProject(slug: string, patch: { name?: unknown; description
   return { ...p, name, description };
 }
 
-/** One value of a project's .env ('' when not set). */
-export function projectEnv(slug: string, key: string): string {
-  try {
-    const v = fs.readFileSync(path.join(projectDir(slug), '.env'), 'utf8').match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1] ?? '';
-    return v.trim().replace(/^(['"])(.*)\1$/, '$2');
-  } catch { return ''; }
+/** Deletes a project's whole folder: tests, database, screenshots, exports, chats. Callers close its database first. */
+export function deleteProject(slug: string) {
+  getProject(slug);
+  fs.rmSync(projectDir(slug), { recursive: true, force: true, maxRetries: 3 });
 }
 
-/** A project's .env as key/value pairs (for the processes started for it, e.g. Playwright). */
-export function projectEnvAll(slug: string): Record<string, string> {
+/** The old projects/<slug>/.env of a project made before test settings moved to the database: read once, to import it. */
+export function legacyProjectEnv(slug: string): Record<string, string> {
   const out: Record<string, string> = {};
   try {
     for (const line of fs.readFileSync(path.join(projectDir(slug), '.env'), 'utf8').split(/\r?\n/)) {

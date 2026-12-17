@@ -6,7 +6,7 @@
  *   node ai-terminal/tools/test-data.cjs                  all items
  *   node ai-terminal/tools/test-data.cjs "Input formats"  one category (Accounts, Environments, Input formats, Sample values, Other)
  *
- * Secrets (passwords) are only shown as "(hidden, saved)". Never print them: the automation signs in with .env.
+ * Passwords are shown as saved. `[VAR]` = the environment variable the automation gets it as (e.g. BASE_URL, TEST_PASSWORD).
  */
 const BASE = `http://127.0.0.1:${process.env.DASHBOARD_PORT || 3001}/api`;
 // The Melon QA project to work on: set by the Melon Chat for each chat (or MELON_PROJECT=<slug> by hand).
@@ -22,7 +22,7 @@ const want = process.argv[2]?.toLowerCase();
   let last = '';
   for (const d of list) {
     if (d.category !== last) console.log(`\n## ${(last = d.category)}`);
-    console.log(`- ${d.label}${d.value ? `: ${d.value}` : ''}${d.hasSecret ? ' [secret: hidden, saved]' : ''}`);
+    console.log(`- ${d.label}${d.value ? `: ${d.value}` : ''}${d.env ? ` [${d.env}]` : ''}${d.secret ? ` | password: ${d.secret}` : ''}${d.secret_env ? ` [${d.secret_env}]` : ''}`);
     if (d.notes) console.log(`  ${d.notes.replace(/\n/g, '\n  ')}`);
   }
 })().catch((e) => { console.error(`Error: ${e.message}`); process.exitCode = 1; });

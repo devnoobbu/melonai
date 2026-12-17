@@ -40,6 +40,12 @@ function dbOf(slug: string): DatabaseSync {
   return d;
 }
 
+/** Closes a project's database (before its folder is deleted: Windows will not remove an open file). */
+export function closeProjectDb(slug: string) {
+  opened.get(slug)?.close();
+  opened.delete(slug);
+}
+
 /** This project's folder (projects/<slug>): its tests/, playwright.config.ts and .env. */
 export const projectRoot = () => projectDir(currentProject());
 

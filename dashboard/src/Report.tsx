@@ -1,9 +1,35 @@
 import { useEffect, useState } from 'react';
-import { api, Story, DailyReport } from './api';
+import { api, Story, DailyReport, Readiness } from './api';
 import { usePersisted } from './usePersisted';
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayStart = (s: string) => new Date(s + 'T00:00:00');
+
+const VERDICT = { green: ['🟢', 'Go'], yellow: ['🟡', 'Go with risks'], red: ['🔴', 'No-go'] } as const;
+const DOT = { green: '🟢', yellow: '🟡', red: '🔴' } as const;
+
+/** Release readiness: one Go / No-go answer from the latest results (thresholds: Settings → Automation). */
+function ReadinessCard({ refreshKey }: { refreshKey: string }) {
+  const [r, setR] = useState<Readiness | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { api.readiness().then(setR).catch((e) => setErr((e as Error).message)); }, [refreshKey]);
+  if (err) return <p className="small fail-text">{err}</p>;
+  if (!r) return null;
+  const [icon, word] = VERDICT[r.verdict];
+  return (
+    <section className={'readiness r-' + r.verdict} aria-label="Release readiness">
+      <div className="readiness-head">
+        <span className="readiness-icon" aria-hidden>{icon}</span>
+        <div><div className="readiness-word">{word}</div><div className="muted small">Release readiness · thresholds in Settings → Automation</div></div>
+      </div>
+      <ul>
+        {r.checks.map((c) => (
+          <li key={c.label}><span aria-label={c.level}>{DOT[c.level]}</span> <b>{c.label}</b>: {c.detail} {c.level !== 'green' && <span className="muted small">→ {c.where}</span>}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function ReportPage({ refreshKey }: { refreshKey: string }) {
   const [stories, setStories] = useState<Story[]>([]);
@@ -53,6 +79,7 @@ export default function ReportPage({ refreshKey }: { refreshKey: string }) {
 
   return (
     <div className="report">
+      <ReadinessCard refreshKey={refreshKey} />
       <h2>QA Updates by user story</h2>
       <p className="muted small">Pick the requirements (user stories) to report on. It lists the counts, the bugs and the blockers from the latest results (your corrections included).</p>
 

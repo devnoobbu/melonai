@@ -6,6 +6,6 @@ export default defineConfig({
   envDir: '..', // VITE_* values come from the project's .env (only VITE_-prefixed ones reach the browser)
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:3001', '/artifacts': 'http://localhost:3001' },
+    proxy: { '/api': 'http://127.0.0.1:3001', '/artifacts': 'http://127.0.0.1:3001' },
   },
 });

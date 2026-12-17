@@ -1,7 +1,8 @@
 import { envValue, readEnvFile, setEnv, writeEnvFile } from './env';
 
-// Read-only Jira connection: the Settings page stores the site, login and board in .env, the Melon Chat's "Jira board"
-// panel lists the board's issues and imports one into User stories. Only GET requests are made; nothing is written to Jira.
+// Jira connection: the Settings page stores the site, login and board in .env, the Melon Chat's "Jira board"
+// panel lists the board's issues and imports one into User stories. The only write is createBug(): a Bug ticket made
+// from a failed case when the tester clicks "Create in Jira" (after a preview), with its screenshot attached.
 // Jira Cloud signs in with email + API token (Basic), Jira Server / Data Center with a personal access token (Bearer).
 
 type Row = Record<string, any>;
@@ -72,23 +73,25 @@ async function gatewayBase(site: string): Promise<string | null> {
   } catch { return null; }
 }
 
-async function send(base: string, path: string, auth: string) {
+async function send(base: string, path: string, auth: string, init: RequestInit = {}) {
   try {
-    return await fetch(base + path, { headers: { accept: 'application/json', authorization: auth }, signal: AbortSignal.timeout(20_000) });
+    return await fetch(base + path, { ...init, headers: { accept: 'application/json', authorization: auth, ...(init.headers as Record<string, string>) }, signal: AbortSignal.timeout(30_000) });
   } catch (e) {
     throw new JiraError(502, `Cannot reach Jira at ${base}: ${String((e as any).cause?.code ?? (e as Error).message)}`);
   }
 }
 
-async function jiraGet(path: string): Promise<Row> {
+const jiraGet = (path: string) => jiraRequest(path);
+
+async function jiraRequest(path: string, init: RequestInit = {}): Promise<Row> {
   const c = config();
   if (!c.url || !c.token) throw new JiraError(409, 'Jira is not set up yet. Add the connection in Settings → Jira connection.');
   const auth = c.email ? `Basic ${Buffer.from(`${c.email}:${c.token}`).toString('base64')}` : `Bearer ${c.token}`;
   const known = gateway?.site === c.url && gateway.token === c.token ? gateway.base : undefined;
-  let res = await send(known ?? c.url, path, auth);
+  let res = await send(known ?? c.url, path, auth, init);
   if ((res.status === 401 || res.status === 403) && known === undefined && c.email && /\.atlassian\.net$/i.test(new URL(c.url).hostname)) {
     const base = await gatewayBase(c.url);
-    const retry = base ? await send(base, path, auth) : null;
+    const retry = base ? await send(base, path, auth, init) : null;
     if (retry && retry.status !== 401 && retry.status !== 403) { gateway = { site: c.url, token: c.token, base }; res = retry; }
   }
   if (res.ok && known === undefined && !gateway) gateway = { site: c.url, token: c.token, base: null };
@@ -274,4 +277,39 @@ export async function getIssue(key: string) {
     author: String(m.author?.displayName ?? ''), created: String(m.created ?? ''), updated: String(m.updated ?? ''), body: toText(m.body),
   }));
   return { ...issueOf(raw, c.url, c.acField), comments };
+}
+
+/** The Jira project new bugs go to: VITE_JIRA_PROJECT_KEY in .env (also used by User stories), else ''. */
+export const defaultProjectKey = () => envValue('VITE_JIRA_PROJECT_KEY').trim().toUpperCase();
+
+/**
+ * Creates a Bug in Jira (REST v2: works on Cloud and Server / Data Center) and attaches the screenshot.
+ * The token needs permission to create issues (scoped tokens: write:jira-work). Returns the new key and its link.
+ */
+export async function createBug(input: { projectKey: string; summary: string; description: string; priority?: string; screenshot?: { name: string; data: Buffer } | null }) {
+  const projectKey = String(input.projectKey ?? '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]*$/.test(projectKey)) throw new JiraError(400, 'Enter the Jira project key, e.g. PROJ');
+  const summary = String(input.summary ?? '').replace(/\s+/g, ' ').trim().slice(0, 250);
+  if (!summary) throw new JiraError(400, 'The summary is empty');
+  const fields: Row = { project: { key: projectKey }, issuetype: { name: 'Bug' }, summary, description: String(input.description ?? '').slice(0, 30_000) };
+  if (input.priority) fields.priority = { name: input.priority };
+  let created: Row;
+  try {
+    created = await jiraRequest('/rest/api/2/issue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+  } catch (e) {
+    // Some projects do not use the Priority field on their create screen: try again without it.
+    if (!fields.priority || !/priority/i.test((e as Error).message)) throw e;
+    delete fields.priority;
+    created = await jiraRequest('/rest/api/2/issue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+  }
+  const key = String(created.key ?? '');
+  if (!key) throw new JiraError(502, 'Jira did not return the new issue key');
+  let attachError = '';
+  if (input.screenshot) {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(input.screenshot.data)], { type: 'image/png' }), input.screenshot.name);
+    try { await jiraRequest(`/rest/api/2/issue/${key}/attachments`, { method: 'POST', headers: { 'X-Atlassian-Token': 'no-check' }, body: form }); }
+    catch (e) { attachError = (e as Error).message; } // the ticket exists: report, do not fail
+  }
+  return { key, url: `${config().url}/browse/${key}`, attachError };
 }

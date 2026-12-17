@@ -21,7 +21,7 @@ export class RtmError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-const RTM_NAME = /traceability|\brtm\b/i;
+export const RTM_NAME = /traceability|\brtm\b/i;
 // The template's dropdown in the QA Compliance Level column.
 const MET = 'Met', PARTIAL = 'Partially Met', NOT_MET = 'Not Met';
 // Rows the tester merged into another requirement: their Remarks start with this line (cases come from the story's BRD codes).

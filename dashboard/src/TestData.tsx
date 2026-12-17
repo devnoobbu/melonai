@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, TestDataInput, TestDataItem } from './api';
 import { usePersisted } from './usePersisted';
+import { confirmDialog } from './Dialog';
 
 // What the three text boxes mean for each kind of data (labels, examples and the hidden field).
 const KINDS: Record<string, { icon: string; label: string; value: string; secret?: string; ex: [string, string, string] }> = {
@@ -8,7 +9,7 @@ const KINDS: Record<string, { icon: string; label: string; value: string; secret
   Environments: { icon: '🌐', label: 'Environment', value: 'URL', secret: 'Access key / password (optional)', ex: ['UAT', 'https://app-uat.example.com', 'Ask DevOps before running destructive tests here'] },
   'Input formats': { icon: '🔤', label: 'Field', value: 'Format / example', ex: ['Phone number', '+63 9XX XXX XXXX', 'Mobile only, no landlines'] },
   'Sample values': { icon: '📦', label: 'What', value: 'Value(s)', ex: ['Company names', 'Acme Holdings Inc., Northwind Power Corp.', 'Any valid name works'] },
-  Other: { icon: '📝', label: 'Name', value: 'Value', secret: 'Hidden value (optional)', ex: ['Ticket prefix', 'PROJ-', ''] },
+  Other: { icon: '📝', label: 'Name', value: 'Value', secret: 'Secret value (optional)', ex: ['Ticket prefix', 'PROJ-', ''] },
 };
 const kind = (c: string) => KINDS[c] ?? KINDS.Other;
 
@@ -22,13 +23,14 @@ function CopyButton({ get, title }: { get: () => Promise<string> | string; title
   return <button className="icon" title={title} onClick={copy}>{done ? '✓' : '⧉'}</button>;
 }
 
-function Secret({ id, name }: { id: number; name: string }) {
-  const [shown, setShown] = useState<string | null>(null);
+function Value({ name, value, env }: { name: string; value: string; env: string }) {
   return (
     <div className="td-row">
-      <div className="td-text"><span className="td-key">{name}</span><span className="mono td-val">{shown ?? '••••••••'}</span></div>
-      <button className="icon" title={shown === null ? 'Show' : 'Hide'} onClick={async () => setShown(shown === null ? await api.testDataSecret(id) : null)}>{shown === null ? '👁' : '🙈'}</button>
-      <CopyButton title={`Copy ${name.toLowerCase()}`} get={() => api.testDataSecret(id)} />
+      <div className="td-text">
+        <span className="td-key">{name}{env && <span className="mono muted" title="The automation gets it as this environment variable"> · {env}</span>}</span>
+        <span className="mono td-val">{value}</span>
+      </div>
+      <CopyButton title={`Copy ${name.toLowerCase()}`} get={() => value} />
     </div>
   );
 }
@@ -44,13 +46,8 @@ function Item({ d, onEdit, onDelete }: { d: TestDataItem; onEdit: () => void; on
           <button className="icon" title="Delete" onClick={onDelete}>🗑️</button>
         </span>
       </div>
-      {d.value && (
-        <div className="td-row">
-          <div className="td-text"><span className="td-key">{k.value}</span><span className="mono td-val">{d.value}</span></div>
-          <CopyButton title={`Copy ${k.value.toLowerCase()}`} get={() => d.value} />
-        </div>
-      )}
-      {d.hasSecret && <Secret id={d.id} name={k.secret ?? 'Hidden value'} />}
+      {(d.value || d.env) && <Value name={k.value} value={d.value} env={d.env} />}
+      {(d.secret || d.secret_env) && <Value name={k.secret ?? 'Secret value'} value={d.secret} env={d.secret_env} />}
       {d.notes && <p className="muted small td-notes">{d.notes}</p>}
     </article>
   );
@@ -59,9 +56,10 @@ function Item({ d, onEdit, onDelete }: { d: TestDataItem; onEdit: () => void; on
 function Editor({ item, category, categories, onSaved, onClose }: {
   item: TestDataItem | null; category: string; categories: string[]; onSaved: () => void; onClose: () => void;
 }) {
-  const [f, setF] = useState<TestDataInput>({ category: item?.category ?? category, label: item?.label ?? '', value: item?.value ?? '', notes: item?.notes ?? '' });
-  const [secret, setSecret] = useState(''); // empty on an existing item = keep the stored one
-  const [removeSecret, setRemoveSecret] = useState(false);
+  const [f, setF] = useState<TestDataInput>({
+    category: item?.category ?? category, label: item?.label ?? '', value: item?.value ?? '', secret: item?.secret ?? '',
+    env: item?.env ?? '', secret_env: item?.secret_env ?? '', notes: item?.notes ?? '',
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const k = kind(f.category);
@@ -69,10 +67,7 @@ function Editor({ item, category, categories, onSaved, onClose }: {
   const save = async () => {
     setBusy(true); setErr(null);
     try {
-      const body: TestDataInput = { ...f };
-      if (secret) body.secret = secret;
-      else if (removeSecret || (!item && !k.secret)) body.secret = '';
-      if (item) await api.updateTestData(item.id, body); else await api.createTestData(body);
+      if (item) await api.updateTestData(item.id, f); else await api.createTestData(f);
       onSaved();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -98,15 +93,21 @@ function Editor({ item, category, categories, onSaved, onClose }: {
             <div className="field-label">{k.value}</div>
             <input value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} placeholder={`e.g. ${k.ex[1]}`} />
           </label>
-          {(k.secret || item?.hasSecret) && (
-            <label className="field">
-              <div className="field-label">{k.secret ?? 'Hidden value'}</div>
-              <input type="password" autoComplete="new-password" value={secret} disabled={removeSecret} onChange={(e) => setSecret(e.target.value)}
-                placeholder={item?.hasSecret ? 'Saved (leave empty to keep it)' : 'Optional, stays hidden until you click 👁'} />
-              {item?.hasSecret && (
-                <span className="check small"><input type="checkbox" checked={removeSecret} onChange={(e) => { setRemoveSecret(e.target.checked); setSecret(''); }} /> Remove the saved one</span>
-              )}
-            </label>
+          <label className="field">
+            <div className="field-label">Automation variable (optional)</div>
+            <input className="mono" value={f.env} onChange={(e) => setF({ ...f, env: e.target.value.toUpperCase() })} placeholder="e.g. BASE_URL: the tests read it as process.env.BASE_URL" />
+          </label>
+          {(k.secret || item?.secret) && (
+            <>
+              <label className="field">
+                <div className="field-label">{k.secret ?? 'Secret value'}</div>
+                <input autoComplete="off" value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} placeholder="Optional. Saved as typed, visible on this page" />
+              </label>
+              <label className="field">
+                <div className="field-label">Its automation variable (optional)</div>
+                <input className="mono" value={f.secret_env} onChange={(e) => setF({ ...f, secret_env: e.target.value.toUpperCase() })} placeholder="e.g. TEST_PASSWORD" />
+              </label>
+            </>
           )}
           <label className="field">
             <div className="field-label">Notes (when or how to use it)</div>
@@ -143,16 +144,17 @@ export default function TestDataPage() {
     .filter((g) => g.list.length || (!needle && cat));
 
   const remove = async (d: TestDataItem) => {
-    if (!confirm(`Delete "${d.label}" from ${d.category}?`)) return;
+    if (!(await confirmDialog({ title: `Delete "${d.label}" from ${d.category}?`, confirmLabel: 'Delete', danger: true }))) return;
     try { await api.deleteTestData(d.id); await load(); } catch (e) { setErr((e as Error).message); }
   };
 
   return (
     <>
       <p className="note small">
-        Optional. Keep the accounts, environments and input formats you want the tests to use. The Melon Chat checks this page
-        before it makes up test data, and picks its own for anything that is not here. The automation still signs in with the
-        accounts in <span className="mono">.env</span>.
+        Keep the accounts, environments and input formats you want the tests to use. The Melon Chat checks this page before it
+        makes up test data, and picks its own for anything that is not here. An item with an automation variable is what the
+        automation runs with, e.g. <span className="mono">BASE_URL</span>, <span className="mono">TEST_USERNAME</span> /{' '}
+        <span className="mono">TEST_PASSWORD</span>. Everything is saved in this project's database as typed, passwords included.
       </p>
       <div className="filters">
         <input placeholder="Search test data…" value={q} onChange={(e) => setQ(e.target.value)} />

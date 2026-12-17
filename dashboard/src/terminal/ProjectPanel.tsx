@@ -6,6 +6,7 @@ import { Icon } from './icons';
 import { Collapse } from '../Collapse';
 import { KnowledgeSection } from './KnowledgePanel';
 import { JiraSection } from './JiraPanel';
+import { confirmDialog } from '../Dialog';
 
 function ago(iso: string) {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -157,7 +158,7 @@ export function ProjectPanel({ conn, setup, codexCli, runtime, project, sessions
     try {
       let r = await ai.restart(service);
       if (r.outcome === 'confirm') {
-        if (!window.confirm(`Restart the ${label}?\n\n${r.message}`)) { setBusy(null); return; }
+        if (!(await confirmDialog({ title: `Restart the ${label}?`, message: r.message, confirmLabel: 'Restart' }))) { setBusy(null); return; }
         r = await ai.restart(service, true);
       }
       setRestartMsg(r.message);

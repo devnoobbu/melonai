@@ -17,11 +17,11 @@ export const PROJECTS_DIR = path.join(REPO_ROOT, 'projects');
 export const isProject = (slug: unknown): slug is string => typeof slug === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(slug) && fs.existsSync(path.join(PROJECTS_DIR, slug, 'project.json'));
 export const projectAiDir = (slug: string) => (slug ? path.join(PROJECTS_DIR, slug, 'data', 'ai-terminal') : AI_DIR);
 export const projectSlugs = () => { try { return fs.readdirSync(PROJECTS_DIR).filter(isProject); } catch { return []; } };
-/** A project's name and the application it tests (from project.json and its .env). */
+/** A project's name and the application it tests (from project.json). */
 export function projectInfoOf(slug: string): { slug: string; name: string; appName: string; appDescription: string } {
-  const env = (key: string) => { try { return (fs.readFileSync(path.join(PROJECTS_DIR, slug, '.env'), 'utf8').match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1] ?? '').trim(); } catch { return ''; } };
-  const name = readJson<{ name?: string }>(path.join(PROJECTS_DIR, slug, 'project.json'), {}).name || slug;
-  return { slug, name, appName: env('APP_NAME') || name, appDescription: env('APP_DESCRIPTION') };
+  const p = readJson<{ name?: string; description?: string }>(path.join(PROJECTS_DIR, slug, 'project.json'), {});
+  const name = p.name || slug;
+  return { slug, name, appName: name, appDescription: p.description ?? '' };
 }
 
 export const SERVICE_PORT = Number(process.env.AI_TERMINAL_PORT ?? 3002);

@@ -1,4 +1,5 @@
 import { db, NOT_TRASHED, onOpen } from './db';
+import { flakyFlips } from './insights';
 import { automationSettings } from './automation-settings';
 import { activeRunId, rerunRun } from './runner';
 import { recordNote } from './history';
@@ -52,7 +53,7 @@ export function queueReview(runId: number, autofix: boolean) {
 }
 
 const failedCases = (runId: number) => db.prepare(`
-  SELECT r.test_case_id AS id, r.status, r.error, r.screenshot, t.name, t.module, t.feature
+  SELECT r.test_case_id AS id, r.status, r.error, r.screenshot, r.trace, t.name, t.module, t.feature
   FROM results r LEFT JOIN test_cases t ON t.id = r.test_case_id
   WHERE r.run_id = ? AND r.status IN ('Failed','Not Run') AND ${NOT_TRASHED('r.test_case_id')}
   ORDER BY CAST(SUBSTR(r.test_case_id, 4) AS INTEGER)`).all(runId) as Row[];
@@ -84,7 +85,8 @@ export function nextReview() {
       .run(pick.run_id, pick.autofix, new Date().toISOString(), new Date().toISOString());
     return null;
   }
-  return { runId: pick.run_id as number, autofix: !!pick.autofix, settings: s, cases };
+  const flips = flakyFlips();
+  return { runId: pick.run_id as number, autofix: !!pick.autofix, settings: s, cases: cases.map((c) => ({ ...c, flips: flips.get(c.id) ?? 0 })) };
 }
 
 export function startReview(runId: number, convId: string, autofix: boolean) {

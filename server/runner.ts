@@ -2,7 +2,7 @@ import { spawn, ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { db, dataDir, currentProject, projectRoot, NOT_TRASHED, Track, onOpen } from './db';
-import { getProject, projectEnvAll } from './projects';
+import { getProject } from './projects';
 import { automatedIds } from './automation';
 import { recordResult, backupDb } from './history';
 import { recordRegressionResult } from './regression';
@@ -35,6 +35,7 @@ const loginRetries = new Map<number, number>(); // run id -> sign-in reruns done
 
 // Anything left "running" from a previous server process can never finish.
 onOpen(() => {
+  if (!(db.prepare('PRAGMA table_info(results)').all() as { name: string }[]).some((c) => c.name === 'trace')) db.exec('ALTER TABLE results ADD COLUMN trace TEXT');
   db.prepare(`UPDATE runs SET status='error', error='Server restarted during run', finished_at=? WHERE status='running'`)
     .run(new Date().toISOString());
 });
@@ -84,7 +85,7 @@ export function rerunRun(runId: number): { count: number } {
   backupDb('pre-run');
 
   const q = ids.map(() => '?').join(',');
-  db.prepare(`UPDATE results SET status='Queued', duration_ms=NULL, error=NULL, screenshot=NULL WHERE run_id=? AND test_case_id IN (${q})`).run(runId, ...ids);
+  db.prepare(`UPDATE results SET status='Queued', duration_ms=NULL, error=NULL, screenshot=NULL, trace=NULL WHERE run_id=? AND test_case_id IN (${q})`).run(runId, ...ids);
   db.prepare(`UPDATE runs SET status='running', finished_at=NULL, error=NULL, log = log || ? WHERE id=?`)
     .run(`\n--- Rerun of ${ids.length} failed/blocked case(s) at ${new Date().toISOString()} ---\n`, runId);
   loginRetries.set(runId, 0);
@@ -110,12 +111,17 @@ function scheduleLoginRetry(runId: number, ids: string[], headed: boolean) {
   const timer = setTimeout(() => {
     if (current?.runId !== runId || current.cancelled) return;
     const q = ids.map(() => '?').join(',');
-    db.prepare(`UPDATE results SET status='Queued', duration_ms=NULL, error=NULL, screenshot=NULL WHERE run_id=? AND test_case_id IN (${q})`).run(runId, ...ids);
+    db.prepare(`UPDATE results SET status='Queued', duration_ms=NULL, error=NULL, screenshot=NULL, trace=NULL WHERE run_id=? AND test_case_id IN (${q})`).run(runId, ...ids);
     db.prepare(`UPDATE runs SET log = log || ? WHERE id=?`).run(`\n--- Sign-in retry ${attempt}: rerunning ${ids.length} case(s) at ${new Date().toISOString()} ---\n`, runId);
     launch(runId, ids, headed);
   }, s.loginRetryWaitMin * 60_000);
   current = { project: currentProject(), runId, child: null, cancelled: false, timer };
 }
+
+// Tests (and AI-written specs) never see platform secrets: Jira settings and anything named like a token or key.
+// Their own BASE_URL / accounts come from the project's test data (playwright.config.ts).
+const PLATFORM_SECRET = /^(VITE_)?JIRA_|TOKEN|SECRET|API_?KEY/i;
+const testEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !PLATFORM_SECRET.test(k)));
 
 function launch(runId: number, ids: string[], headed: boolean) {
   const track = (db.prepare('SELECT track FROM runs WHERE id=?').get(runId) as { track: Track } | undefined)?.track ?? 'sit';
@@ -126,13 +132,13 @@ function launch(runId: number, ids: string[], headed: boolean) {
   const child = spawn(
     process.execPath,
     [PW_CLI, 'test', '--config', 'playwright.config.ts', '--grep', grep, `--reporter=list,${REPORTER}`],
-    // In the project's own folder, with its .env: its tests, its playwright.config.ts, its application under test.
-    { cwd: projectRoot(), env: { ...process.env, ...projectEnvAll(currentProject()), HEADLESS: headed ? 'false' : 'true', FORCE_COLOR: '0', PW_OUTPUT_DIR: path.join('test-results', `run-${runId}`) } },
+    // In the project's own folder: its tests, its playwright.config.ts (which reads BASE_URL, accounts... from the test data).
+    { cwd: projectRoot(), env: { ...testEnv(), HEADLESS: headed ? 'false' : 'true', FORCE_COLOR: '0', PW_OUTPUT_DIR: path.join('test-results', `run-${runId}`) } },
   );
   current = { project: currentProject(), runId, child, cancelled: false };
 
   const appendLog = db.prepare(`UPDATE runs SET log = log || ? WHERE id = ?`);
-  const setResult = db.prepare(`UPDATE results SET status=?, duration_ms=?, error=?, screenshot=? WHERE run_id=? AND test_case_id=?`);
+  const setResult = db.prepare(`UPDATE results SET status=?, duration_ms=?, error=?, screenshot=?, trace=? WHERE run_id=? AND test_case_id=?`);
   let setupError: string | null = null;
 
   let buf = '';
@@ -144,7 +150,8 @@ function launch(runId: number, ids: string[], headed: boolean) {
       buf = buf.slice(nl + 1);
       const m = line.match(/^@@(\w+)@@(.*)$/);
       if (!m) { appendLog.run(line + '\n', runId); continue; }
-      const p = JSON.parse(m[2]);
+      let p: any;
+      try { p = JSON.parse(m[2]); } catch { appendLog.run(line + '\n', runId); continue; } // a broken reporter line must not crash the API
       if (m[1] === 'BEGIN') {
         db.prepare(`UPDATE results SET status='Running' WHERE run_id=? AND test_case_id=?`).run(runId, p.id);
       } else if (m[1] === 'END') {
@@ -156,7 +163,15 @@ function launch(runId: number, ids: string[], headed: boolean) {
           fs.copyFileSync(p.screenshot, path.join(dir, `${p.id}.png`));
           shot = `run-${runId}/${p.id}.png`;
         }
-        setResult.run(p.status, p.durationMs ?? null, p.error ?? null, shot, runId, p.id);
+        // The Playwright trace of a failure (trace: 'retain-on-failure'), opened with one click from the dashboard.
+        let trace: string | null = null;
+        if (p.trace && fs.existsSync(p.trace)) {
+          const dir = path.join(artifactsDir(), `run-${runId}`);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.copyFileSync(p.trace, path.join(dir, `${p.id}.trace.zip`));
+          trace = `run-${runId}/${p.id}.trace.zip`;
+        }
+        setResult.run(p.status, p.durationMs ?? null, p.error ?? null, shot, trace, runId, p.id);
         // E2E / Sanity scenarios have no bug / blocked ledger: their results and stages stay on their own tab.
         if (track === 'regression') recordRegressionResult(p.id, runId, p.status, p.error ?? null);
         else if (track === 'sit') recordResult(p.id, runId, p.status, p.error ?? null);
@@ -180,8 +195,39 @@ function launch(runId: number, ids: string[], headed: boolean) {
     const status = cancelled ? 'cancelled' : setupError ? 'error' : bad.c > 0 || code !== 0 ? 'failed' : 'passed';
     db.prepare(`UPDATE runs SET status=?, finished_at=?, error=? WHERE id=?`).run(status, new Date().toISOString(), setupError, runId);
     current = null;
+    pruneTraces();
+    onRunFinished(runId);
   });
   child.on('error', (e) => appendLog.run(`spawn error: ${e.message}\n`, runId));
+}
+
+const KEEP_TRACES = 20; // runs whose traces are kept (a trace is a few MB; screenshots are kept for every run)
+function pruneTraces() {
+  const old = db.prepare(`SELECT run_id, test_case_id, trace FROM results WHERE trace IS NOT NULL AND run_id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT ?)`).all(KEEP_TRACES) as { run_id: number; test_case_id: string; trace: string }[];
+  for (const r of old) {
+    try { fs.rmSync(path.join(artifactsDir(), r.trace), { force: true }); } catch { /* already gone */ }
+    db.prepare('UPDATE results SET trace = NULL WHERE run_id = ? AND test_case_id = ?').run(r.run_id, r.test_case_id);
+  }
+}
+
+/** The finished-run hook (notifications, server/schedule.ts); set once at start-up, runs inside the run's project. */
+let onRunFinished: (runId: number) => void = () => {};
+export const setRunFinishedHook = (fn: (runId: number) => void) => { onRunFinished = (id) => { try { fn(id); } catch (e) { console.error('Run-finished hook failed:', e); } }; };
+
+/** The trace file of a result (path inside this project's artifacts), or null. */
+export function traceFile(runId: number, caseId: string): string | null {
+  const r = db.prepare('SELECT trace FROM results WHERE run_id = ? AND test_case_id = ?').get(runId, caseId) as { trace: string | null } | undefined;
+  if (!r?.trace) return null;
+  const file = path.join(artifactsDir(), r.trace);
+  return fs.existsSync(file) ? file : null;
+}
+
+/** Opens Playwright's own trace viewer on this machine (the API only listens on 127.0.0.1). */
+export function openTrace(runId: number, caseId: string): boolean {
+  const file = traceFile(runId, caseId);
+  if (!file) return false;
+  spawn(process.execPath, [PW_CLI, 'show-trace', file], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  return true;
 }
 
 export function cancelRun() {

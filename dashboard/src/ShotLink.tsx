@@ -1,4 +1,5 @@
 import { withProject } from './project';
+import { api } from './api';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -25,5 +26,20 @@ export default function ShotLink({ file, label = 'View failure screenshot' }: { 
         document.body,
       )}
     </>
+  );
+}
+
+/** Opens Playwright's trace viewer (a window on this machine) for a failed result: every step, DOM snapshot, network call. */
+export function TraceButton({ runId, caseId }: { runId: number; caseId: string }) {
+  const [state, setState] = useState<'' | 'opening' | string>('');
+  const open = async () => {
+    setState('opening');
+    try { await api.openTrace(runId, caseId); setState(''); } catch (e) { setState((e as Error).message); }
+  };
+  return (
+    <span className="trace-btn">
+      {' · '}<a href="#" onClick={(e) => { e.preventDefault(); open(); }} title="Open the Playwright trace: every step with the page as it was, console and network">🔍 {state === 'opening' ? 'Opening trace…' : 'Open trace'}</a>
+      {state && state !== 'opening' && <span className="muted small"> {state}</span>}
+    </span>
   );
 }

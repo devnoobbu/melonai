@@ -1,8 +1,8 @@
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
-import { db, NOT_TRASHED, LATEST_RUN, SIT_RUNS, withProject, hasProject, onOpen } from './db';
-import { listProjects, createProject, updateProject, projectExists, ProjectError } from './projects';
+import { db, NOT_TRASHED, LATEST_RUN, SIT_RUNS, withProject, hasProject, onOpen, currentProject, closeProjectDb } from './db';
+import { listProjects, createProject, updateProject, deleteProject, projectExists, ProjectError } from './projects';
 import { importTestCases, backfillWorkbookColumns, importUpload, ImportError } from './import';
 import { updateCase, createCase, nextCaseId, CASE_FIELDS, CaseError } from './cases';
 import { automatedIds } from './automation';
@@ -21,8 +21,8 @@ import { backfillHistory, backupDb, issues, timeline, recordOverride, recordNote
 import { storyList, saveStoryTitle, dailyUpdate } from './report';
 import { listStories, getStory, saveStory, deleteStory, renameStory, StoryError, STORY_STATUSES } from './stories';
 import { sprintCalendar, syncSprints } from './sprints';
-import { jiraSettings, saveJiraSettings, testJira, listBoards, boardView, boardBugs, getIssue, JiraError } from './jira';
-import { startRun, rerunRun, cancelRun, activeRunId, runningRun, artifactsDir } from './runner';
+import { jiraSettings, saveJiraSettings, testJira, listBoards, boardView, boardBugs, getIssue, createBug, defaultProjectKey, JiraError } from './jira';
+import { startRun, rerunRun, cancelRun, activeRunId, runningRun, artifactsDir, openTrace } from './runner';
 import { aiTerminalStatus, startAiTerminal } from './ai-terminal';
 import { automationSettings, saveAutomationSettings } from './automation-settings';
 import { backupStatus, saveBackupSettings, runBackup, backupFile, startBackupScheduler, BackupError } from './backup';import { getReview, queueReview, nextReview, startReview, finishReview, AutoReviewError } from './auto-review';
@@ -31,11 +31,14 @@ import { regressionOverview, regressionPick, regressionReport, regressionTimelin
 import { buildE2eWorkbook } from './e2e-export';
 import { defectTrackerPlan, buildDefectTracker, DefectTrackerError } from './defect-tracker-export';
 import { e2e } from './e2e';
+import { flakyFlips, runChanges, runProgress, readiness } from './insights';
+import { listKnowledge, addKnowledge, updateKnowledge, removeKnowledge, knowledgeFile, knowledgePreview, KnowledgeError } from './knowledge';
+import { startRunScheduler, nextScheduledRun, notify } from './schedule';
 import { sanity } from './sanity';
 import { buildSanityReport } from './sanity-report';
 import { SuiteError, SUITE_FIELDS } from './suite';
 import { UamError, UAM_FIELDS, getCase as getUam, createCase as createUam, updateCase as updateUam, caseChanges as uamChanges, overview as uamOverview, pick as uamPick, runReport as uamRunReport } from './uam';
-import { CATEGORIES, listTestData, testDataSecret, createTestData, updateTestData, deleteTestData, TestDataError } from './test-data';
+import { CATEGORIES, listTestData, createTestData, updateTestData, deleteTestData, TestDataError } from './test-data';
 
 const app = express();
 app.use(express.json({ limit: '2mb' })); // an auto-review report carries the diff of its fixes
@@ -53,6 +56,13 @@ app.use((req, res, next) => {
 app.get('/api/projects', (_req, res) => res.json(listProjects()));
 app.post('/api/projects', (req, res) => res.json(createProject(req.body ?? {})));
 app.put('/api/projects/:slug', (req, res) => res.json(updateProject(String(req.params.slug), req.body ?? {})));
+app.delete('/api/projects/:slug', (req, res) => {
+  const slug = String(req.params.slug);
+  if (runningRun()?.project === slug) throw new ProjectError(409, 'A run is in progress in this project: stop it first');
+  closeProjectDb(slug);
+  deleteProject(slug);
+  res.json({ ok: true });
+});
 
 app.use('/artifacts', (req, res, next) => (hasProject() ? express.static(artifactsDir())(req, res, next) : res.status(400).json({ error: 'No project selected' })));
 
@@ -75,6 +85,7 @@ const byIdNumber = 'CAST(SUBSTR(%s, 4) AS INTEGER)';
 app.get('/api/test-cases', (_req, res) => {
   const auto = automatedIds();
   const groups = groupIdsByCase();
+  const flips = flakyFlips();
   const rows = db.prepare(`
     SELECT t.*, CASE WHEN o.run_id = COALESCE(r.run_id, 0) THEN o.status ELSE r.status END AS last_status, r.status AS auto_status,
            r.run_id AS last_run_id, r.duration_ms AS last_duration_ms,
@@ -92,7 +103,7 @@ app.get('/api/test-cases', (_req, res) => {
     LEFT JOIN locked_cases lk ON lk.test_case_id = t.id
     WHERE ${NOT_TRASHED('t.id')}
     ORDER BY ${byIdNumber.replace('%s', 't.id')}`).all() as Row[];
-  res.json(rows.map((r) => ({ ...r, automated: auto.has(r.id), locked: !!r.locked, group_ids: groups.get(r.id) ?? [] })));
+  res.json(rows.map((r) => ({ ...r, automated: auto.has(r.id), locked: !!r.locked, group_ids: groups.get(r.id) ?? [], flips: flips.get(r.id) ?? 0 })));
 });
 
 // Lock / unlock test cases. body: { ids: string[], locked: boolean }. Locked cases are never run, whatever way a run is started.
@@ -321,14 +332,13 @@ app.delete('/api/trash/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-// Test data (accounts, environments, input formats...). The list hides secrets; one is fetched on demand (show / copy).
+// Test data (accounts, environments, input formats...), passwords included: also the automation's settings (BASE_URL...).
 const dataRoute = (fn: (req: express.Request) => unknown) => (req: express.Request, res: express.Response) => {
   try { res.json(fn(req)); } catch (e) {
     res.status(e instanceof TestDataError ? e.status : 500).json({ error: (e as Error).message });
   }
 };
 app.get('/api/test-data', dataRoute(() => ({ categories: CATEGORIES, items: listTestData() })));
-app.get('/api/test-data/:id/secret', dataRoute((req) => ({ secret: testDataSecret(Number(req.params.id)) })));
 app.post('/api/test-data', dataRoute((req) => createTestData(req.body)));
 app.put('/api/test-data/:id', dataRoute((req) => updateTestData(Number(req.params.id), req.body)));
 app.delete('/api/test-data/:id', dataRoute((req) => deleteTestData(Number(req.params.id))));
@@ -390,8 +400,12 @@ app.put('/api/bugs/:id/jira', (req, res) => {
   const raw = String(req.body?.key ?? '').trim();
   const key = (/(?:\/browse\/|selectedIssue=)([A-Z][A-Z0-9_]*-\d+)/i.exec(raw)?.[1] ?? raw).toUpperCase();
   if (key && !/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) return res.status(400).json({ error: 'Enter a Jira issue key like PROJ-123, or paste the issue link' });
+  res.json({ ok: true, key: linkJira(id, key) });
+});
+/** Links a bug (test case) to a Jira key ('' unlinks); linking also marks it as filed. Returns the key now linked. */
+function linkJira(id: string, key: string): string | null {
   const previous = (db.prepare('SELECT issue_key FROM bug_jira WHERE test_case_id = ?').get(id) as Row | undefined)?.issue_key ?? null;
-  if (key === (previous ?? '')) return res.json({ ok: true, key: previous });
+  if (key === (previous ?? '')) return previous;
   const at = new Date().toISOString();
   if (key) {
     db.prepare('INSERT OR REPLACE INTO bug_jira (test_case_id, issue_key, linked_at) VALUES (?, ?, ?)').run(id, key, at);
@@ -401,13 +415,36 @@ app.put('/api/bugs/:id/jira', (req, res) => {
     }
   } else db.prepare('DELETE FROM bug_jira WHERE test_case_id = ?').run(id);
   recordJiraLink(id, key || null, previous);
-  res.json({ ok: true, key: key || null });
+  return key || null;
+}
+
+// "Create in Jira": the draft the tester checks first, then the Bug ticket itself (screenshot attached, linked back here).
+const bugOf = (id: string) => currentBugs().find((b) => b.id === id && b.status === 'Failed');
+app.get('/api/bugs/:id/jira/draft', (req, res) => {
+  const bug = bugOf(req.params.id);
+  if (!bug) return res.status(404).json({ error: 'No open bug for this test case' });
+  const priority = (db.prepare('SELECT priority FROM test_cases WHERE id = ?').get(bug.id) as Row | undefined)?.priority ?? '';
+  const verdict = (getReview(bug.runId)?.cases as Row[] | undefined)?.find((c) => c.id === bug.id);
+  const review = verdict ? `\n\nQA review (Melon Chat): ${verdict.verdict}${verdict.reason ? ` — ${verdict.reason}` : ''}` : '';
+  res.json({ projectKey: defaultProjectKey(), summary: bug.title, description: `${bug.body}${review}\n\nFound by Melon QA in run #${bug.runId} (${bug.id}).`, priority, hasScreenshot: !!bug.screenshot });
 });
+app.post('/api/bugs/:id/jira/create', jiraRoute(async (req) => {
+  const bug = bugOf(String(req.params.id));
+  if (!bug) throw new JiraError(404, 'No open bug for this test case');
+  if ((db.prepare('SELECT issue_key FROM bug_jira WHERE test_case_id = ?').get(bug.id) as Row | undefined)?.issue_key) throw new JiraError(409, 'This bug is already linked to a Jira ticket');
+  const file = bug.screenshot ? path.join(artifactsDir(), bug.screenshot) : '';
+  const screenshot = file && fs.existsSync(file) ? { name: `${bug.id}-run${bug.runId}.png`, data: fs.readFileSync(file) } : null;
+  const made = await createBug({ ...req.body, screenshot });
+  linkJira(bug.id, made.key);
+  return made;
+}));
 
 // Jira connection (read-only, stored in .env). The token is never sent back to the browser.
-const jiraRoute = (fn: (req: express.Request) => unknown) => async (req: express.Request, res: express.Response) => {
-  try { res.json(await fn(req)); } catch (e) { res.status(e instanceof JiraError ? e.status : 500).json({ error: (e as Error).message }); }
-};
+function jiraRoute(fn: (req: express.Request) => unknown) {
+  return async (req: express.Request, res: express.Response) => {
+    try { res.json(await fn(req)); } catch (e) { res.status(e instanceof JiraError ? e.status : 500).json({ error: (e as Error).message }); }
+  };
+}
 app.get('/api/settings/jira', jiraRoute(() => jiraSettings()));
 app.put('/api/settings/jira', jiraRoute((req) => saveJiraSettings(req.body ?? {})));
 app.post('/api/settings/jira/test', jiraRoute(() => testJira()));
@@ -508,15 +545,15 @@ app.get('/api/runs/:id', (req, res) => {
   const results = db.prepare(`
     SELECT r.*, t.name, t.module FROM results r LEFT JOIN test_cases t ON t.id = r.test_case_id
     WHERE r.run_id = ? ORDER BY ${byIdNumber.replace('%s', 'r.test_case_id')}`).all(req.params.id);
-  res.json({ ...run, log: String(run.log).slice(-20000), results });
+  const id = Number(req.params.id);
+  res.json({ ...run, log: String(run.log).slice(-20000), results, progress: run.status === 'running' ? runProgress(id) : null, changes: run.status === 'running' ? null : runChanges(id) });
 });
 
 // activeRunId = this project's run; running = the run of any project (one at a time), for the Melon Chat's checks.
 app.get('/api/status', (_req, res) => res.json({ activeRunId: hasProject() ? activeRunId() : null, running: runningRun() }));
 
 // body: { ids?: string[], module?: string, headed?: boolean }; no ids/module = every automated case
-app.post('/api/runs', (req, res) => {
-  const { ids, module, headed } = req.body ?? {};
+function sitPick({ ids, module }: { ids?: unknown; module?: unknown } = {}) {
   const auto = automatedIds();
   let pick = (db.prepare(`SELECT id, module FROM test_cases WHERE ${NOT_TRASHED('id')} AND id NOT IN (SELECT test_case_id FROM locked_cases)`).all() as Row[]).filter((t) => auto.has(t.id));
   let scope = 'All automated';
@@ -527,8 +564,12 @@ app.post('/api/runs', (req, res) => {
     pick = pick.filter((t) => t.module === module);
     scope = `Module: ${module}`;
   }
+  return { ids: pick.map((t) => t.id as string), scope };
+}
+app.post('/api/runs', (req, res) => {
   try {
-    res.status(201).json({ runId: startRun(pick.map((t) => t.id), scope, !!headed) });
+    const { ids, scope } = sitPick(req.body ?? {});
+    res.status(201).json({ runId: startRun(ids, scope, !!req.body?.headed) });
   } catch (e) {
     res.status(409).json({ error: (e as Error).message });
   }
@@ -543,6 +584,11 @@ app.post('/api/runs/:id/rerun', (req, res) => {
   }
 });
 
+// Opens the Playwright trace viewer for one result (on this machine; traces of the last 20 runs are kept).
+app.post('/api/runs/:id/trace/:caseId', (req, res) => {
+  if (!openTrace(Number(req.params.id), String(req.params.caseId))) return res.status(404).json({ error: 'No trace for this result (only failures keep one, for the last 20 runs)' });
+  res.json({ ok: true });
+});
 app.post('/api/runs/cancel', (_req, res) => res.json({ cancelled: cancelRun() }));
 
 // Regression track (server/regression.ts): own runs (Regression #n), statuses, issues and per-run execution report.
@@ -643,8 +689,40 @@ app.post('/api/uam/cases', uamRoute((req) => createUam(req.body?.fields, req.bod
 app.put('/api/uam/cases/:id', uamRoute((req) => updateUam(String(req.params.id).toUpperCase(), req.body?.fields, req.body?.reason)));
 
 // Settings → Automation: sign-in retry, auto-review and auto-fix of failed runs.
-app.get('/api/settings/automation', (_req, res) => res.json(automationSettings()));
-app.put('/api/settings/automation', (req, res) => res.json(saveAutomationSettings(req.body ?? {})));
+app.get('/api/settings/automation', (_req, res) => res.json({ ...automationSettings(), nextScheduledRun: nextScheduledRun() }));
+app.post('/api/settings/automation/test-webhook', async (_req, res) => {
+  try {
+    if (!(await notify(`👋 Melon QA: test message from project "${listProjects().find((p) => p.slug === currentProject())?.name}". Run results will arrive here.`))) return res.status(400).json({ error: 'Save a webhook URL first' });
+    res.json({ ok: true });
+  } catch (e) { res.status(502).json({ error: (e as Error).message }); }
+});
+app.put('/api/settings/automation', (req, res) => {
+  try { res.json(saveAutomationSettings(req.body ?? {})); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
+});
+// Project → Knowledge: the project's reference documents (BRD, specs, the export templates), the same files the Melon Chat
+// lists for Claude. Upload: raw file body, ?name= and ?description=. raw: ?project= works for <iframe>/<img>; ?download=1 saves it.
+function knowledgeRoute(fn: (req: express.Request) => unknown) {
+  return async (req: express.Request, res: express.Response) => {
+    try { res.json(await fn(req)); } catch (e) { res.status(e instanceof KnowledgeError ? e.status : 500).json({ error: (e as Error).message }); }
+  };
+}
+app.get('/api/knowledge', knowledgeRoute(() => listKnowledge()));
+app.post('/api/knowledge', express.raw({ type: () => true, limit: '51mb' }), knowledgeRoute((req) =>
+  addKnowledge(String(req.query.name ?? ''), Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), String(req.query.description ?? ''))));
+app.patch('/api/knowledge/:id', knowledgeRoute((req) => updateKnowledge(String(req.params.id), req.body?.description)));
+app.delete('/api/knowledge/:id', knowledgeRoute((req) => removeKnowledge(String(req.params.id))));
+app.get('/api/knowledge/:id/preview', knowledgeRoute((req) => knowledgePreview(String(req.params.id))));
+app.get('/api/knowledge/:id/raw', (req, res) => {
+  try {
+    const f = knowledgeFile(String(req.params.id));
+    res.setHeader('Content-Type', f.mime);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(f.name)}`);
+    res.sendFile(f.file);
+  } catch (e) { res.status(e instanceof KnowledgeError ? e.status : 500).json({ error: (e as Error).message }); }
+});
+// QA Updates → release readiness: Go / No-go from the latest results and the thresholds above.
+app.get('/api/readiness', (_req, res) => res.json(readiness()));
 
 // Settings → Backup: status + list, settings, "Back up now", download of a kept backup. See server/backup.ts.
 const backupRoute = (fn: (req: express.Request) => unknown) => async (req: express.Request, res: express.Response) => {
@@ -657,6 +735,13 @@ app.get('/api/backup/file/:name', (req, res) => {
   try { res.download(backupFile(String(req.params.name))); } catch (e) { res.status(e instanceof BackupError ? e.status : 500).json({ error: (e as Error).message }); }
 });
 startBackupScheduler();
+startRunScheduler({
+  sit: () => sitPick(),
+  regression: () => regressionPick({}),
+  e2e: () => e2e.pick({}),
+  sanity: () => sanity.pick({}),
+  uam: () => uamPick({}),
+});
 
 // Auto-review of a run: the report (or null), "Review now" (body: { autofix?: boolean }), and the Melon Chat's side of it
 // (next = the run to review or null, start, finish = the report). See server/auto-review.ts.
@@ -682,4 +767,5 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 });
 
 const PORT = Number(process.env.DASHBOARD_PORT ?? 3001);
-app.listen(PORT, () => console.log(`Dashboard API on http://localhost:${PORT}`));
+app.listen(PORT, '127.0.0.1', () => // no auth: never reachable from the network
+  console.log(`Dashboard API on http://localhost:${PORT}`));

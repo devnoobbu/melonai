@@ -7,3 +7,4 @@ data/
 
 # Office lock files
 ~$*
+dashboard/dist/

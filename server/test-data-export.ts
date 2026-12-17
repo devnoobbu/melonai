@@ -13,7 +13,7 @@ export class TestDataExportError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-const TEMPLATE_NAME = /test\s*data\s*document/i;
+export const TEMPLATE_NAME = /test\s*data\s*document/i;
 const COLS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const FIRST_ROW = 9; // the template's sample row
 const KEEP_ROWS = 3; // the template's styled rows 9-11: kept as empty rows when there is less data

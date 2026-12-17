@@ -38,7 +38,7 @@ export class ReportError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-const TEMPLATE_NAME = /test\s*(execution\s*)?report/i;
+export const TEMPLATE_NAME = /test\s*(execution\s*)?report/i;
 const STATUSES = ['At Risk', 'Completed', 'Delayed', 'Not Started']; // the template's Testing Status dropdown
 const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 /** The template column whose style a sheet column takes (the sheet is one column wider than the template). */

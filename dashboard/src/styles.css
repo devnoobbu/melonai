@@ -37,7 +37,9 @@ h1 { margin: 0; font-size: 22px; }
 .card.pass .card-value { color: var(--pass); }
 .card.fail .card-value { color: var(--fail); }
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tabbar { margin-bottom: 14px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.subtabs { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
 .tabs button { background: none; border: none; color: var(--muted); font: inherit; font-weight: 600; padding: 10px 16px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button { transition: color .25s ease, border-color .25s ease; }
 .tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
@@ -557,6 +559,11 @@ a.btn { text-decoration: none; display: inline-block; }
 .project-welcome.first-run { max-width: 860px; margin-top: 6vh; padding-bottom: 48px; }
 .project-welcome.first-run h2 { margin: 28px 0 10px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
 .project-ai { margin-top: auto; }
+/* Delete project sits at the bottom, just above AI Integration */
+.project-delete { margin-top: auto; color: var(--muted); }
+.project-delete + .project-ai { margin-top: 0; }
+.project-delete:hover { color: var(--fail); }
+.project-delete:hover .project-avatar { color: var(--fail); border-color: var(--fail); }
 .project-ai-page { max-width: 860px; padding: 24px; }
 .project-ai-page h1 { margin: 0 0 12px; color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .project-nav { transition: none; } }
@@ -564,3 +571,73 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Bugs & Blocked tab (Issues.tsx): an open row's card unfolds in the row under it */
 .issue-card-row > td { padding: 12px; background: var(--bg); }
 .issue-card-row .bug { margin: 0; }
+
+/* Flaky badge, run progress and run-to-run changes (server/insights.ts) */
+.flaky { cursor: help; font-size: 13px; color: var(--muted); }
+.run-progress { margin: 8px 0 12px; }
+.run-progress .bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin-bottom: 4px; }
+.run-progress .bar span { display: block; height: 100%; background: var(--brand); transition: width .4s ease; }
+.run-changes { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0 12px; display: grid; gap: 4px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .run-progress .bar span { transition: none; } }
+
+/* Release readiness card (QA Updates) */
+.readiness { border: 1px solid var(--border); border-left-width: 6px; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; background: var(--surface); }
+.readiness.r-green { border-left-color: var(--pass); }
+.readiness.r-yellow { border-left-color: #d4a017; }
+.readiness.r-red { border-left-color: var(--fail); }
+.readiness-head { display: flex; align-items: center; gap: 12px; }
+.readiness-icon { font-size: 30px; line-height: 1; }
+.readiness-word { font-size: 22px; font-weight: 700; }
+.readiness ul { margin: 10px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+.sched-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.webhook { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.jira-create { margin-top: 8px; }
+.jira-draft { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.jira-draft label { display: grid; gap: 3px; }
+.jira-draft-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.jira-draft input, .webhook input, .auto-num select, .auto-num input[type="time"] { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.jira-draft input:focus, .webhook input:focus { outline: none; border-color: var(--brand); }
+.jira-draft textarea { margin: 0; }
+.settings .auto-num input[type="time"] { width: 110px; }
+
+/* Project → Knowledge (Knowledge.tsx); the list icons and drop zone come from terminal.css (.kn-ico, .kn-drop) */
+.knowledge { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; height: 100%; min-height: 0; }
+.kn-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.kn-search { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.kn-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.kn-item:hover { background: var(--neutral-bg); }
+.kn-item.on { border-color: var(--brand); background: var(--surface); }
+.kn-item.busy { cursor: default; align-items: center; }
+.kn-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kn-item-text b { overflow-wrap: anywhere; font-weight: 600; }
+.kn-used { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.kn-foot { margin-top: auto; padding-top: 8px; }
+.kn-view { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.kn-empty { margin: auto; }
+.kn-doc { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: 100%; }
+.kn-doc-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.kn-doc-head h3 { margin: 0; overflow-wrap: anywhere; }
+.kn-doc-head p { margin: 2px 0 0; }
+.kn-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.kn-actions a.btn { text-decoration: none; }
+.kn-desc { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.kn-desc input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.kn-preview-pane { flex: 1; min-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface); }
+.kn-preview-pane iframe { width: 100%; height: 100%; min-height: 600px; border: 0; border-radius: 6px; background: #fff; }
+.kn-preview-pane img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.kn-text { max-width: 900px; }
+.kn-plain { white-space: pre-wrap; font-size: 13px; margin: 0; }
+.kn-sheets { padding-top: 0; margin-bottom: 10px; }
+.kn-table td { white-space: pre-wrap; vertical-align: top; font-size: 13px; min-width: 60px; max-width: 360px; }
+.kn-rownum { color: var(--muted); text-align: right; font-size: 11px !important; min-width: 0 !important; user-select: none; }
+@media (max-width: 900px) { .knowledge { grid-template-columns: 1fr; } }
+.kn-doc-head .kn-actions { margin-bottom: 0; }
+
+/* Confirmation dialog (Dialog.tsx): one native <dialog> for every confirm / prompt */
+.ask { width: min(460px, 92vw); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(12, 10, 6, .4); }
+.ask::backdrop { background: rgba(12, 10, 6, .55); }
+.ask form { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+.ask h2 { margin: 0; font-size: 17px; }
+.ask-message { margin: 0; color: var(--muted); white-space: pre-line; }
+.ask input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

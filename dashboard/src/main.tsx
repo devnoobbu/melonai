@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import ProjectShell from './ProjectShell';
+import { DialogHost } from './Dialog';
 import { installProjectFetch } from './project';
 import { SERVICE_URL } from './terminal/client';
 import './styles.css';
@@ -18,4 +19,4 @@ document.addEventListener('click', (e) => {
   }
 }, true);
 
-createRoot(document.getElementById('root')!).render(<ProjectShell />);
+createRoot(document.getElementById('root')!).render(<><ProjectShell /><DialogHost /></>);

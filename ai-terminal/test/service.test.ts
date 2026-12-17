@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { ChildProcess } from 'node:child_process';
-import { makeEnv, startService, killTree, request, login, api, events, waitUntil, cleanup, TestEnv } from './helpers';
+import { ROOT, makeEnv, startService, killTree, request, login, api, events, waitUntil, cleanup, TestEnv } from './helpers';
 
 let t: TestEnv;
 let svc: ChildProcess;
@@ -237,7 +237,7 @@ test('file explorer stays inside the project', async () => {
   const pkg = await api(t, 'GET', '/file?path=package.json');
   assert.match(pkg.content, /"name"/);
   const project = await api(t, 'GET', '/project');
-  assert.equal(project.name, 'melon-qa');
+  assert.equal(project.name, path.basename(ROOT));
   assert.ok(Array.isArray(project.recent));
 });
 

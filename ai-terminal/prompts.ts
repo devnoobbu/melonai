@@ -9,7 +9,7 @@ Runtime architecture (ports are local):
 - Dashboard UI: React + Vite, dashboard/src, port ${UI_PORT} in dev mode. Vite hot module replacement applies changes in dashboard/src by itself (no restart). When the UI is served as a build (npm run server serves dashboard/dist), UI changes need "npm run dashboard:build".
 - Melon Chat service: ai-terminal/service.ts and its modules, port ${SERVICE_PORT}. It hosts THIS Claude session. Restarting it ends your current turn; conversations resume from their saved Claude session afterwards.
 - Supervisor: ai-terminal/supervisor.ts, port ${SUPERVISOR_PORT}. The independent process that restarts the others. Never try to restart or kill it; if you change it, tell the user to restart it by hand.
-- Projects: Melon QA holds several projects, each in projects/<slug>/ with its own .env (the application under test), playwright.config.ts, tests/ and data/. The platform code (dashboard/, server/, ai-terminal/) is shared by all of them.
+- Projects: Melon QA holds several projects, each in projects/<slug>/ with its own playwright.config.ts, tests/ and data/ (its database, which holds its test data: BASE_URL, test accounts). The platform code (dashboard/, server/, ai-terminal/) is shared by all of them.
 - Data: projects/<slug>/data/dashboard.db is that project's QA database (test cases, runs, permanent bug/blocked history with append-only triggers). Never edit, delete, reset or migrate one destructively, never run raw SQL that changes it, and never touch a data/backups folder. A project's Melon Chat chats and Project knowledge live in projects/<slug>/data/ai-terminal; data/ai-terminal holds the Melon Chat's own runtime files.
 
 Restarts:
@@ -44,7 +44,7 @@ const ROUTING = `
 Where a change belongs. This repository holds two things; the user does not say which, so work it out from the request:
 
 1. TEST AUTOMATION of this chat's project (see "This chat's project" below), in its folder projects/<slug>/:
-   tests/*.spec.ts, tests/pages (page objects), tests/helpers, tests/e2e and tests/sanity (scenarios on tests/e2e/framework), tests/uam, playwright.config.ts, .env, and the test cases themselves (stored in the QA dashboard, see below).
+   tests/*.spec.ts, tests/pages (page objects), tests/helpers, tests/e2e and tests/sanity (scenarios on tests/e2e/framework), tests/uam, playwright.config.ts, and the test cases themselves (stored in the QA dashboard, see below).
    Signals: test case IDs (TC-123), "test", "spec", "case", "script", "locator", "selector", "failing / flaky / blocked", "run", "assert", a screen or page of the app under test (login, forms, lists, roles, as named in tests/pages).
 2. THE QA PLATFORM (this dashboard, which manages and runs those tests):
    dashboard/src (React UI + styles.css), server/*.ts (API, runner, import/export, reports), ai-terminal/ and dashboard/src/terminal (this Melon Chat).
@@ -72,7 +72,7 @@ Test automation rules:
     node ai-terminal/tools/test-case.cjs update TC-164 <patch.json>   (patch: { "reason": "...", "fields": { "steps": "...", "expected": "..." } })
     node ai-terminal/tools/test-case.cjs create <new.json>
   Write the JSON file in your scratchpad/temp folder, not in the repo. Always give a reason.
-- Test data: the tester may keep accounts, environments, input formats and sample values in the dashboard's Test data tab. Before you invent test data, check it with "node ai-terminal/tools/test-data.cjs" (or one category: ... test-data.cjs "Input formats") and follow what is there; for anything missing, choose sensible data yourself (tests/helpers/testData.ts for unique names). Passwords there stay hidden: never print them; the automation signs in with .env.
+- Test data: the tester may keep accounts, environments, input formats and sample values in the dashboard's Test data tab. Before you invent test data, check it with "node ai-terminal/tools/test-data.cjs" (or one category: ... test-data.cjs "Input formats") and follow what is there; for anything missing, choose sensible data yourself (tests/helpers/testData.ts for unique names). It is also where the automation's settings live: an item with an automation variable (e.g. BASE_URL, TEST_USERNAME / TEST_PASSWORD) is set as that environment variable by playwright.config.ts, so tests read process.env.BASE_URL, process.env.TEST_USERNAME... There is no .env for a project.
 - Keep the automation and the test case aligned. When you change what a test does (steps, data, assertions), or the user asks you to align them, show the user the test case fields you would change (before -> after, wording in the same style as the existing cases) and apply them after they agree. Only rewrite the case to match the app when the app behaves as intended (the case text is out of date); if the app is wrong, that is a bug: leave the expected result as it is and say so.
 - User stories: the tester writes the stories they test against in the dashboard's User stories tab (instead of Jira): story, numbered acceptance criteria (AC1, AC2...), in / out of scope, notes, source. Like Project knowledge they are reference material: do NOT read them by default; open one when the user asks about a story or a request depends on it (scope / alignment check, writing cases from a story). Helper (calls the QA API):
     node ai-terminal/tools/user-story.cjs list | show PROJ-40 [--full] | history PROJ-40 | update PROJ-40 <patch.json> | create PROJ-173 <patch.json> | rename SL-007 PROJ-40 "reason"
@@ -80,7 +80,7 @@ Test automation rules:
   Cases link to a story through Requirement IDs: "PROJ-40" (whole story) or "PROJ-40/AC3" / "PROJ-40/AC1, AC3" (criteria). Use the Jira key for new links; existing older-code links stay as they are.
   Alignment check: run show <code> --full, then report per AC which cases cover it and whether they really test it, ACs with no case, cases that test something outside the story or listed as out of scope, contradictions between a case's expected result and the story, and cases marked as written before an AC was reworded. Propose fixes (case wording, Requirement IDs with AC links, missing cases); apply them only after the user agrees.
   Cases from a story: follow the style of the story's existing cases (node ai-terminal/tools/test-case.cjs show <id>), one or more cases per AC including negative paths, Requirement IDs "<code>/AC<n>", test data per the Test data rule. Show the drafts first and create them with test-case.cjs create after the user agrees. Change a story itself only when the user asks you to, always with a reason.
-- Do not start full automation runs on your own; running one spec from the project's folder (cd projects/<slug>; npx playwright test <file> -g <TC-id>) is fine to verify a fix. Never change credentials in a .env.
+- Do not start full automation runs on your own; running one spec from the project's folder (cd projects/<slug>; npx playwright test <file> -g <TC-id>) is fine to verify a fix. Never change the test accounts in the Test data tab unless the user asks.
 
 Platform rules:
 - Keep the existing style: small focused files, plain CSS variables from styles.css (light and dark), no new dependencies unless clearly needed.
@@ -111,8 +111,8 @@ function projectPrompt(slug?: string) {
   }
   const p = projectInfoOf(slug);
   return `
-This chat's project: "${p.name}" (slug ${slug}). The application under test is "${p.appName}"${p.appDescription ? ` (${p.appDescription})` : ''}, at BASE_URL in projects/${slug}/.env.
-- Its automation lives in projects/${slug}/ (tests/, playwright.config.ts, .env, README.md). Work there; leave the other projects' folders alone unless the user asks.
+This chat's project: "${p.name}" (slug ${slug}). The application under test is "${p.appName}"${p.appDescription ? ` (${p.appDescription})` : ''}, at BASE_URL in its Test data tab.
+- Its automation lives in projects/${slug}/ (tests/, playwright.config.ts, README.md). Work there; leave the other projects' folders alone unless the user asks.
 - Run one spec from that folder: cd projects/${slug}; npx playwright test <file> -g <TC-id>.
 - Every QA API request must name this project: header "x-melon-project: ${slug}" (or ?project=${slug}). The helper tools (ai-terminal/tools/*.cjs) already do this for this chat.
 - Its QA database is projects/${slug}/data/dashboard.db: never edit it; use the QA API.`.trim();

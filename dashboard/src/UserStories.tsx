@@ -3,6 +3,7 @@ import { api, Sprint, SprintEntry, StoryCaseRef, UserStory, UserStoryInput, User
 import { parseStoryText } from './storyParse';
 import { usePersisted } from './usePersisted';
 import { statusLabel } from './status';
+import { confirmDialog, promptDialog } from './Dialog';
 
 const JIRA_PROJECT_KEY = String(import.meta.env.VITE_JIRA_PROJECT_KEY ?? '').trim().replace(/[^A-Za-z0-9_]/g, '');
 
@@ -78,7 +79,7 @@ function Editor({ story, code: fixedCode, statuses, sprintNames, onSaved, onCanc
   // A code that is a ticket of the Jira project (VITE_JIRA_PROJECT_KEY in .env, e.g. PROJ -> PROJ-42) is its own Jira key.
   const isTicket = !!JIRA_PROJECT_KEY && new RegExp(`^${JIRA_PROJECT_KEY}-\\d+$`, 'i').test(code.trim());
 
-  const fill = () => {
+  const fill = async () => {
     const p = parseStoryText(paste);
     const next = { ...f };
     const got: string[] = [];
@@ -86,7 +87,7 @@ function Editor({ story, code: fixedCode, statuses, sprintNames, onSaved, onCanc
     if (p.story) { next.story = p.story; got.push('story'); }
     if (p.criteria.length) {
       const current = f.criteria.filter((a) => a.text.trim());
-      if (!current.length || confirm(`Replace the ${current.length} current acceptance criteria with the ${p.criteria.length} pasted ones? A criterion with exactly the same text keeps its AC number.`)) {
+      if (!current.length || await confirmDialog({ title: `Replace the ${current.length} current acceptance criteria?`, message: `They are replaced with the ${p.criteria.length} pasted ones. A criterion with exactly the same text keeps its AC number.`, confirmLabel: 'Replace' })) {
         next.criteria = p.criteria.map((text) => ({ n: current.find((a) => a.text.trim() === text)?.n, text }));
         got.push(`${p.criteria.length} acceptance criteria`);
       }
@@ -234,8 +235,14 @@ function StoryDrawer({ code, statuses, sprintNames, jiraSite, refreshKey, onOpen
   const load = useCallback((c: string) => api.userStory(c).then((x) => { setS(x); setErr(null); }).catch((e) => setErr((e as Error).message)), []);
   useEffect(() => { if (current && !editing) load(current); }, [current, load, refreshKey]);
   const remove = async () => {
-    if (!current || !confirm(`Delete the written story ${current}?\n\nIts story, acceptance criteria, scope and notes are removed. Test cases keep their Requirement IDs. The deleted text stays in the story history.`)) return;
-    const reason = prompt('Reason for deleting (optional, kept in the story history):') ?? '';
+    if (!current) return;
+    const reason = await promptDialog({
+      title: `Delete the written story ${current}?`,
+      message: 'Its story, acceptance criteria, scope and notes are removed. Test cases keep their Requirement IDs. The deleted text stays in the story history.',
+      input: { label: 'Reason (optional, kept in the story history)' },
+      confirmLabel: 'Delete story', danger: true,
+    });
+    if (reason === null) return;
     try { await api.deleteUserStory(current, reason); onChanged(); onClose(); } catch (e) { setErr((e as Error).message); }
   };
 

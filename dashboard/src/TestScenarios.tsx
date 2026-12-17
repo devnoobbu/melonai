@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, CaseGroup, joinNames, Scenario, ScenarioSet, ScenarioSetSummary } from './api';
 import { usePersisted } from './usePersisted';
 import { ai, ServiceDown } from './terminal/client';
+import { confirmDialog } from './Dialog';
 
 /**
  * Export results → Test Scenario: pick group(s), Generate (from the user stories of their cases), review / edit the lines,
@@ -83,15 +84,15 @@ export default function TestScenarios({ groups, onClose }: { groups: CaseGroup[]
   const defaultName = ids.length ? `${joinNames(chosen.map((g) => g.name))} Test Scenario ${new Date().toISOString().slice(0, 10)}` : 'Pick a group first';
   const toggle = (id: number) => setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id]);
 
-  const leave = () => !dirty || window.confirm('Discard the unsaved changes to this test scenario?');
-  const close = () => { if (leave()) onClose(); };
+  const leave = async () => !dirty || confirmDialog({ title: 'Discard the unsaved changes to this test scenario?', confirmLabel: 'Discard', danger: true });
+  const close = async () => { if (await leave()) onClose(); };
   const work = async (label: string, fn: () => Promise<void>) => {
     setBusy(label); setErr(null); setMsg(null);
     try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
   };
 
-  const open = (id: number) => { if ((set?.id !== id) && leave()) work('open', async () => { setSet(await api.scenarioSet(id)); setDirty(false); }); };
-  const startNew = () => { if (leave()) { setSet(null); setDirty(false); setErr(null); setMsg(null); } };
+  const open = async (id: number) => { if ((set?.id !== id) && await leave()) work('open', async () => { setSet(await api.scenarioSet(id)); setDirty(false); }); };
+  const startNew = async () => { if (await leave()) { setSet(null); setDirty(false); setErr(null); setMsg(null); } };
   const generate = () => work('generate', async () => {
     setRunId(null);
     let wording = '', run: string | null = null;
@@ -120,8 +121,8 @@ export default function TestScenarios({ groups, onClose }: { groups: CaseGroup[]
     await loadArchive();
   };
   const exportSet = () => work('export', async () => { if (dirty) await save(); download(api.scenarioExportUrl(set!.id)); });
-  const remove = (s: ScenarioSetSummary) => {
-    if (!window.confirm(`Delete "${s.name}" (${s.count} scenario${s.count === 1 ? '' : 's'}) from the TS Archive? This cannot be undone.`)) return;
+  const remove = async (s: ScenarioSetSummary) => {
+    if (!(await confirmDialog({ title: `Delete "${s.name}" from the TS Archive?`, message: `Its ${s.count} scenario${s.count === 1 ? '' : 's'} are removed. This cannot be undone.`, confirmLabel: 'Delete', danger: true }))) return;
     work('delete', async () => {
       await api.deleteScenarioSet(s.id);
       if (set?.id === s.id) { setSet(null); setDirty(false); }

@@ -3,6 +3,7 @@ import { api, CaseGroup, ReportBottleneck, ReportInfo, ReportPlan } from './api'
 import { usePersisted } from './usePersisted';
 import { ai, ServiceDown } from './terminal/client';
 import TestReportHistory, { Changes, at, day, download, save } from './TestReportHistory';
+import { confirmDialog } from './Dialog';
 
 /**
  * Export results → Test Report: the team's Test Report Template (newest one in Melon Chat → Project knowledge) filled
@@ -126,7 +127,7 @@ export default function TestReport({ groups, onClose }: { groups: CaseGroup[]; o
   };
   const lock = async () => {
     if (!plan) return;
-    if (!window.confirm(`Generate and lock the report for ${day(plan.reportDate)}?\n\nIt is saved as it is now and cannot be changed afterwards (only its wording can be corrected, with a reason). Only one report per date; results from now on go into the next report.`)) return;
+    if (!(await confirmDialog({ title: `Generate and lock the report for ${day(plan.reportDate)}?`, message: 'It is saved as it is now and cannot be changed afterwards (only its wording can be corrected, with a reason). Only one report per date; results from now on go into the next report.', confirmLabel: 'Generate and lock' }))) return;
     setPhase('locking'); setErr(null); setNote(null);
     try {
       const r = await api.reportLock(request());

@@ -17,7 +17,7 @@ export class DefectTrackerError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-const TEMPLATE_NAME = /defect\s*tracker/i;
+export const TEMPLATE_NAME = /defect\s*tracker/i;
 const NO_SPRINT = 'No sprint';
 export const TRACKER_STATUSES = ['New', 'Assigned', 'Open', 'Fixed', 'Pending Retest', 'Retest', 'Verified', 'Closed', 'Re-Opened', 'Deferred', 'Duplicated', 'Not a Bug', 'Rejected'];
 export const SEVERITIES = ['Blocker', 'Critical', 'Major', 'Minor'];

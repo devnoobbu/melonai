@@ -79,7 +79,7 @@ export default function SettingsPage() {
       <Section title="Automation" hint="Sign-in retry, auto-review and auto-fix of failed runs"><AutomationSettingsPanel /></Section>
       <Section title="Export results" hint="Executed By name, automation details, RTM remarks"><ExportSettingsPanel /></Section>
       <Section title="Backup" hint="Back up the QA data to a local folder and Google Drive, by hand or on a schedule"><BackupSettingsPanel /></Section>
-      <Section title="Jira connection" hint="Read-only link to a Jira board for the Melon Chat's Jira board panel"><JiraSettingsPanel /></Section>
+      <Section title="Jira connection" hint="Jira board for the Melon Chat, and Create in Jira on bugs"><JiraSettingsPanel /></Section>
       <p className="muted small">Claude Code and Codex (install, login, Melon Chat preferences) are shared by every project: see <b>AI Integration</b> in the side menu.</p>
     </div>
   );

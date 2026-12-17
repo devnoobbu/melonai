@@ -1,7 +1,7 @@
 import { withProject } from './project';
 import { usePersisted } from './usePersisted';
 import { useEffect, useState } from 'react';
-import { api, Bug, JiraIssue } from './api';
+import { api, Bug, JiraIssue, JiraDraft } from './api';
 import { Collapse } from './Collapse';
 import { statusLabel } from './status';
 
@@ -141,6 +141,53 @@ function JiraLink({ bug, onChange }: { bug: Bug; onChange: () => void | Promise<
       )}
       {editing && options.note && <p className="muted small">{options.note}</p>}
       {err &&<p className="small" style={{ color: 'var(--fail)' }}>{err}</p>}
+      {!bug.jiraKey && bug.status === 'Failed' && <CreateInJira bug={bug} onCreated={onChange} />}
+    </div>
+  );
+}
+
+/** "Create in Jira": a Bug ticket prefilled from the case (steps, expected / actual, error, review verdict), checked first. */
+function CreateInJira({ bug, onCreated }: { bug: Bug; onCreated: () => void | Promise<void> }) {
+  const [draft, setDraft] = useState<JiraDraft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const open = async () => {
+    setErr(null);
+    try { setDraft(await api.jiraDraft(bug.id)); } catch (e) { setErr((e as Error).message); }
+  };
+  const create = async () => {
+    if (!draft) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await api.createJiraBug(bug.id, { projectKey: draft.projectKey, summary: draft.summary, description: draft.description, priority: draft.priority });
+      setDone(r.attachError ? `Created ${r.key}, but the screenshot was not attached: ${r.attachError}` : `Created ${r.key} with the screenshot attached.`);
+      setDraft(null);
+      await onCreated();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const set = (k: keyof JiraDraft) => (e: { target: { value: string } }) => setDraft((d) => (d ? { ...d, [k]: e.target.value } : d));
+  if (done) return <p className="small" style={{ color: 'var(--pass)' }}>{done}</p>;
+  return (
+    <div className="jira-create">
+      {!draft ? (
+        <button className="btn small-btn" onClick={open} title="Make a Bug ticket in Jira from this case: you check the text first">＋ Create in Jira</button>
+      ) : (
+        <div className="jira-draft">
+          <div className="jira-draft-row">
+            <label className="small">Project key <input value={draft.projectKey} onChange={set('projectKey')} placeholder="PROJ" size={8} /></label>
+            <label className="small">Priority <input value={draft.priority} onChange={set('priority')} placeholder="e.g. High" size={10} /></label>
+            <span className="muted small">{draft.hasScreenshot ? '📎 The failure screenshot is attached.' : 'No screenshot to attach.'}</span>
+          </div>
+          <label className="small">Summary <input value={draft.summary} onChange={set('summary')} style={{ width: '100%' }} /></label>
+          <label className="small">Description <textarea rows={10} value={draft.description} onChange={set('description')} style={{ width: '100%' }} /></label>
+          <div>
+            <button className="btn small-btn primary" disabled={busy || !draft.projectKey.trim() || !draft.summary.trim()} onClick={create}>{busy ? 'Creating…' : 'Create Bug in Jira'}</button>{' '}
+            <button className="btn small-btn" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {err && <p className="small" style={{ color: 'var(--fail)' }}>{err}</p>}
     </div>
   );
 }

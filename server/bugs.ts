@@ -1,5 +1,5 @@
 import { db, LATEST_RUN, currentProject } from './db';
-import { projectEnv } from './projects';
+import { automationEnv } from './test-data';
 import { describeFailure, AI_PROMPT } from './failure-text';
 import { envValue } from './env';
 
@@ -35,7 +35,7 @@ export interface Bug {
 const CURATED: Record<string, Partial<Bug>> = {};
 
 function envLabel(): string {
-  const url = projectEnv(currentProject(), 'BASE_URL'); // the app under test of this project (projects/<name>/.env)
+  const url = automationEnv().BASE_URL ?? ''; // the app under test of this project (Test data tab)
   if (!url) return '[e.g., Local / Staging]';
   const kind = /-dev\b|\.dev\b|\bdev\b/i.test(url) ? 'Dev' : /staging|uat|qa/i.test(url) ? 'Staging' : /localhost/.test(url) ? 'Local' : 'Test';
   return `${kind} (${url})`;

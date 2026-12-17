@@ -20,7 +20,7 @@ before(async () => {
 
 test('data lives in the isolated folder, not in data/ (QA database untouched)', () => {
   assert.equal(config.AI_DIR, path.resolve(dir));
-  assert.ok(!config.AI_DIR.includes(path.join('melon-qa', 'data')));
+  assert.ok(!config.AI_DIR.startsWith(path.join(config.REPO_ROOT, 'data')));
 });
 
 test('redaction masks secrets in command output', () => {

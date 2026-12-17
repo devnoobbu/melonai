@@ -1,9 +1,18 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import dotenv from 'dotenv';
+// Not `import ... from 'node:sqlite'`: Playwright's TypeScript loader cannot load that built-in (config fails to load on Node 22).
+const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
 
-// This project's own settings (BASE_URL, accounts...) are in the .env next to this file.
-dotenv.config({ path: path.join(__dirname, '.env') });
+// This project's settings (BASE_URL, TEST_USERNAME, TEST_PASSWORD...) are its test data, in data/dashboard.db (Test data tab):
+// every item with an automation variable becomes that environment variable. One set in the shell wins.
+try {
+  const db = new DatabaseSync(path.join(__dirname, 'data', 'dashboard.db'), { readOnly: true });
+  for (const r of db.prepare("SELECT env, value, secret_env, secret FROM test_data WHERE env != '' OR secret_env != ''").all() as Record<string, string>[]) {
+    if (r.env) process.env[r.env] ??= r.value;
+    if (r.secret_env) process.env[r.secret_env] ??= r.secret;
+  }
+  db.close();
+} catch { /* no database yet: open the project in the dashboard once */ }
 
 export default defineConfig({
   testDir: './tests',
