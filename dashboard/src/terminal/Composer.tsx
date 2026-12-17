@@ -71,7 +71,7 @@ export const Composer = memo(forwardRef<ComposerHandle, {
       <div className={`composer-box${att.dragging ? ' drop' : ''}`} {...att.bind}>
         <PendingImages att={att} />
         <SpellTextarea ref={ta} rows={2} value={draft} placeholder={placeholder} disabled={!online} onText={setDraft}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busy) void send(); } }} />
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busy) void send(); } }} />
         <div className="composer-foot">
           <AttachButton att={att} disabled={!online} />
           <span className="muted small">{hint}</span>

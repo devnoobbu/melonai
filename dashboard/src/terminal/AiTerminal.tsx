@@ -209,12 +209,35 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
   const background = status === 'background';
   const bgTasks = conv?.session?.tasks ?? [];
 
-  const newChat = () => act(async () => {
-    const c = await ai.create({ engine, model, permissionMode: perm });
-    setConvs((l) => [c, ...l.filter((x) => x.id !== c.id)]);
-    setActiveId(c.id);
-    setConv(c);
-  });
+  // A new chat is only a draft (no chat on the service) until its first message: there is never more than one,
+  // and leaving it untouched leaves nothing behind. Sending creates it (sendRef below).
+  const newChat = () => { setErr(null); setShowRaw(false); setActiveId(null); setConv(null); composerRef.current?.focus(); };
+  const newChatRef = useRef(newChat);
+  newChatRef.current = newChat;
+  // Ctrl+Enter (Cmd+Enter on a Mac) anywhere in the AI Terminal: new chat.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.isComposing) return;
+      e.preventDefault();
+      newChatRef.current();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
+  // Leaving an empty chat (e.g. one made by the old "New chat") deletes it. Chats sent from here count as used even
+  // before their first message arrives back.
+  const sentIds = useRef(new Set<string>());
+  const prevActive = useRef(activeId);
+  useEffect(() => {
+    const prev = prevActive.current;
+    prevActive.current = activeId;
+    if (!prev || prev === activeId || sentIds.current.has(prev)) return;
+    const c = convs.find((x) => x.id === prev);
+    if (!c || c.auto || c.itemCount > 0 || c.sessionId || (sessions[prev]?.status ?? 'idle') !== 'idle') return;
+    setConvs((l) => l.filter((x) => x.id !== prev));
+    ai.remove(prev).catch(() => {});
+  }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Called by the Composer with its text; true = sent (the Composer then clears itself).
   const sendRef = useRef<(t: string, images: ImageRef[]) => Promise<boolean>>(async () => false);
@@ -225,8 +248,10 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
       if (!id) {
         const c = await ai.create({ engine, model, permissionMode: perm });
         id = c.id;
+        sentIds.current.add(c.id);
         setActiveId(c.id); setConv(c);
       }
+      sentIds.current.add(id);
       await ai.send(id, t, images);
       return true;
     } catch (e) { setErr((e as Error).message); return false; }
@@ -293,7 +318,7 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
         <aside className="hist-box">
           {/* Minimized: a narrow rail with the same actions as icons (new chat, search, one icon per chat). */}
           <div className={`hist hist-rail${showHistory ? ' off' : ''}`} inert={showHistory}>
-            <button className="btn primary rail-btn" title="New chat" aria-label="New chat" onClick={newChat}><Icon name="plus" /></button>
+            <button className="btn primary rail-btn" title="New chat (Ctrl+Enter)" aria-label="New chat" onClick={newChat}><Icon name="plus" /></button>
             <button className="btn rail-btn rail-search" title="Search chats" aria-label="Search chats" onClick={() => { setShowHistory(true); setTimeout(() => searchRef.current?.focus(), 360); }}><Icon name="search" /></button>
             <div className="rail-list">
               {groups.flatMap(([, list]) => list).map((c) => {
@@ -308,9 +333,16 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
             </div>
           </div>
         <div className={`hist hist-full${showHistory ? '' : ' off'}`} inert={!showHistory}>
-          <button className="btn primary new-chat" onClick={newChat}><Icon name="plus" /> New chat</button>
+          <button className="btn primary new-chat" title="New chat (Ctrl+Enter)" onClick={newChat}><Icon name="plus" /> New chat</button>
           <label className="hist-search"><Icon name="search" /><input ref={searchRef} placeholder="Search chats…" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
           <div className="hist-list">
+            {!activeId && (
+              <div className="hist-row on" title="Not saved until you send the first message">
+                <span className="hist-ico"><AgentMark engine={engine} size={15} /></span>
+                <div className="hist-title">New chat</div>
+                <div className="hist-meta muted small">draft</div>
+              </div>
+            )}
             {groups.map(([label, list]) => (
               <div key={label}>
                 <div className="hist-group">{label}</div>
@@ -396,7 +428,7 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
         {conv?.auto ? <AutoReadOnly label={conv.auto.label} busy={busy} onStop={() => act(() => ai.stop(conv.id))} onNewChat={newChat} /> : (
           <Composer ref={composerRef} online={conn === 'online'} busy={busy} onSend={onSend} onContent={setHasDraft}
             placeholder={background ? 'Background work is still running — wait for "Ready", or type and use "Send my message anyway"' : busy ? `${agent} is working — you can type your next message` : `Ask ${agent} anything — tests or dashboard, it works out where (e.g. "Why did the last run fail?")`}
-            hint={<><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · paste or drop images</>}
+            hint={<><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> new chat · paste or drop images</>}
             extra={<span className="composer-model muted small" title="Model for this chat (change it above)"><span className="claude-ico"><AgentMark engine={engine} size={13} /></span>{claudeName}</span>}
             stopTitle={background ? 'Stop the background work' : 'Stop'} stopDisabled={status === 'stopping'} onStop={() => conv && act(() => ai.stop(conv.id))} />
         )}
