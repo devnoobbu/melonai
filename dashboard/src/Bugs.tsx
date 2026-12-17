@@ -2,7 +2,6 @@ import { withProject } from './project';
 import { usePersisted } from './usePersisted';
 import { useEffect, useState } from 'react';
 import { api, Bug, JiraIssue } from './api';
-import { AiAssist } from './Ai';
 import { Collapse } from './Collapse';
 import { statusLabel } from './status';
 
@@ -77,7 +76,6 @@ export function ResultEditor({ id, status, comment, overridden, neverRun, onSave
         <button className="btn small-btn primary" disabled={busy || !dirty || !RESULTS.includes(value)} onClick={() => run(() => api.setResult(id, value, text))}>Save</button>
         {overridden && <button className="btn small-btn" disabled={busy} onClick={() => run(() => api.resetResult(id))}>{neverRun ? 'Back to Not executed' : 'Back to automation result'}</button>}
       </div>
-      {RESULTS.includes(status) && status !== 'Passed' && <AiAssist id={id} onApply={(c, st) => { setText(c); if (st) setValue(st); }} />}
       {overridden && <p className="muted small">{neverRun ? 'The status was set manually (the case has not been executed).' : 'The result was corrected manually.'} Running the test case again replaces it with the new automation result.</p>}
       {!RESULTS.includes(status) && <p className="muted small">No run needed: pick a status and save. The comment is optional.</p>}
       {err && <p className="small" style={{ color: 'var(--fail)' }}>{err}</p>}

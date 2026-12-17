@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { db, NOT_TRASHED, onOpen } from './db';
 import { groupsForExport, joinNames } from './groups';
 import { codesOf, storyCriteria } from './story-refs';
-import { clip } from './ai';
+import { clip } from './failure-text';
 import { trailOf } from './sprints';
 import * as project from './project';
 

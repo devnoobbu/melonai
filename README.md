@@ -3,7 +3,7 @@
 A local QA platform for several applications at once: a dashboard for test cases, runs, bugs and reports, an AI Terminal (Claude Code / Codex) that works in this repository, and Playwright + TypeScript automation for each application under test.
 
 ## Projects
-Each application you test is a **project**. The side menu of the dashboard lists them (« / » collapses and expands it); **＋ New project** adds one. A new project starts empty and has everything of its own: test cases, run history, Regression, E2E, Sanity, Access (UAM), bugs, QA updates, user stories, test data, settings, backups and AI Terminal chats and knowledge. Nothing is shared between projects except the platform code and the platform settings in the root `.env` (OpenAI, Jira).
+Each application you test is a **project**. The side menu of the dashboard lists them (« / » collapses and expands it); **＋ New project** adds one. A new project starts empty and has everything of its own: test cases, run history, Regression, E2E, Sanity, Access (UAM), bugs, QA updates, user stories, test data, settings, backups and AI Terminal chats and knowledge. Nothing is shared between projects except the platform code and the platform settings in the root `.env` (Jira).
 
 ```
 projects/<name>/
@@ -21,7 +21,7 @@ projects/<name>/
 
 ## Setup
 1. `npm install` (also installs the dashboard's packages). `npm run platform` does this for you on its first run, when dependencies are missing; after pulling new dependencies, run `npm install` again.
-2. Optional: copy `.env.example` to `.env` for the platform settings (OpenAI, Jira). They can also be set on the Settings page.
+2. Optional: copy `.env.example` to `.env` for the platform settings (Jira). They can also be set on the Settings page.
 3. Start the dashboard (below). On a new install the first screen sets up the AI login: install and log in to Claude Code or Codex (at least one; one login shared by every project, under AI Integration in the side menu). Then add a project, then fill in `projects/<name>/.env` (the application under test: `BASE_URL`, test account, `APP_NAME` / `APP_DESCRIPTION` used in reports and AI prompts).
 
 ## Dashboard

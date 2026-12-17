@@ -88,13 +88,7 @@ export interface TimelineItem {
   detail: string; screenshot: string | null; from: string | null; seq: number;
 }
 
-export interface AiAnalysis {
-  model: string; usedScreenshot: boolean; verdict: 'Bug' | 'Blocked' | 'Needs review'; confidence: string; reasoning: string;
-  evidence: string[]; suggestedComment: string; nextSteps: string[];
-  ticket: { title: string; description: string; steps: string[]; expected: string; actual: string } | null;
-}
 export interface ExportSettings { executedBy: string; automationFootprint: boolean; rtmRemarks: boolean }
-export interface AiSettings { configured: boolean; keyHint: string; model: string; defaultModel: string }
 export interface JiraSettings {
   configured: boolean; url: string; email: string; tokenSet: boolean; tokenHint: string;
   boardId: string; boardName: string; jql: string; acField: string;
@@ -111,7 +105,7 @@ export interface JiraSprintGroup { id: string; name: string; state: string; goal
 
 export interface Story { code: string; title: string; modules: string[]; total: number; passed: number; failed: number; blocked: number; notRun: number }
 export interface DailyReport {
-  from: string; to: string; source: 'ai' | 'plain'; warning: string; overall: string;
+  from: string; to: string; overall: string;
   stories: { code: string; text: string }[];
 }
 
@@ -373,12 +367,8 @@ export const api = {
   setBugFiled: (id: string, filed: boolean) => req<any>(`/api/bugs/${id}/filed`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ filed }) }),
   setReviewed: (id: string, reviewed: boolean) => req<any>(`/api/test-cases/${id}/reviewed`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reviewed }) }),
   resetResult: (id: string) => req<any>(`/api/test-cases/${id}/result`, { method: 'DELETE' }),
-  aiAnalyse: (id: string) => post(`/api/test-cases/${id}/ai-analysis`) as Promise<AiAnalysis>,
   exportSettings: () => req<ExportSettings>('/api/settings/export'),
   saveExportSettings: (b: Partial<ExportSettings>) => req<ExportSettings>('/api/settings/export', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),
-  aiSettings: () => req<AiSettings>('/api/settings/ai'),
-  saveAiSettings: (b: { apiKey?: string; model?: string; clearKey?: boolean }) => req<AiSettings>('/api/settings/ai', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),
-  testAi: () => post('/api/settings/ai/test') as Promise<{ ok: boolean; model: string }>,
   jiraSettings: () => req<JiraSettings>('/api/settings/jira'),
   saveJiraSettings: (b: JiraSettingsInput) => req<JiraSettings>('/api/settings/jira', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),
   testJira: () => post('/api/settings/jira/test') as Promise<{ ok: boolean; user: string; board: string | null; boardError: string | null }>,
@@ -389,7 +379,7 @@ export const api = {
   setBugJira: (id: string, key: string) => req<{ ok: boolean; key: string | null }>(`/api/bugs/${id}/jira`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key }) }),
   stories: () => req<Story[]>('/api/stories'),
   saveStoryTitle: (code: string, title: string) => req<any>(`/api/stories/${encodeURIComponent(code)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) }),
-  dailyReport: (codes: string[], from: string, to: string, ai: boolean) => post('/api/reports/daily', { codes, from, to, ai }) as Promise<DailyReport>,
+  dailyReport: (codes: string[], from: string, to: string) => post('/api/reports/daily', { codes, from, to }) as Promise<DailyReport>,
   userStories: () => req<{ statuses: string[]; stories: UserStorySummary[]; sprints: Sprint[] }>('/api/user-stories'),
   syncSprints: (force = false) => req<{ syncedAt: string; board: string; sprints: Sprint[]; changed: string[] }>(`/api/user-stories/sprints/sync${force ? '?force=1' : ''}`, { method: 'POST' }),
   userStory: (code: string) => req<UserStory>(`/api/user-stories/${encodeURIComponent(code)}`),

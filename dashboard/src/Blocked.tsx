@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, TestCase } from './api';
 import { usePersisted } from './usePersisted';
-import { AiAssist } from './Ai';
 
 const RESULTS = ['Passed', 'Failed', 'Blocked'];
 const badge = (s: string) => <span className={'badge s-' + s.toLowerCase()}>{s}</span>;
@@ -44,7 +43,6 @@ function BlockedRow({ c, onOpen, onSaved }: { c: TestCase; onOpen: () => void; o
           </select>
         </div>
         <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} placeholder="Comment (shown on the test case)…" />
-        <AiAssist id={c.id} onApply={(t, st) => { setText(t); if (st) setValue(st); }} />
         <div className="bug-btns">
           <button className="btn small-btn primary" disabled={busy || !dirty} onClick={save}>Save</button>
           <button className="btn small-btn" onClick={onOpen}>Open test case</button>

@@ -1,6 +1,5 @@
 import { db } from './db';
-import { chat, clip } from './ai';
-import { describeFailure } from './failure-text';
+import { clip, describeFailure } from './failure-text';
 import { codesOf, acsOf, latestCases, storyCodeOf, storyCriteria } from './story-refs';
 
 type Row = Record<string, any>;
@@ -90,14 +89,12 @@ const one = (s: unknown, n = 240) => {
 };
 
 
-type Group = { title: string; ids: string[] };
-type Groups = { bugs: Group[]; blockers: Group[] };
 
 // A failure message that came out empty (e.g. `shows ""`) tells the reader nothing.
 const bugText = (b: Facts['openBugs'][number]) => (/""/.test(b.summary) || !b.summary.trim() ? 'failed - failure message not captured, see the test case' : one(b.summary));
 
 /** Counts are always computed here. `groups` (from the AI) only changes how the bugs/blockers are laid out. */
-function storyText(f: Facts, groups?: Groups) {
+function storyText(f: Facts) {
   const c = f.counts;
   const lines = [
     `${f.code}${f.title ? ' - ' + f.title : ''} (${f.modules.join(', ')})`,
@@ -109,50 +106,17 @@ function storyText(f: Facts, groups?: Groups) {
   const noTicket = f.openBugs.filter((b) => !b.ticketFiled).map((b) => b.id);
   if (f.openBugs.length) {
     lines.push('', `Bugs (${f.openBugs.length}):`);
-    if (groups) lines.push(...groups.bugs.map((x) => `- ${x.title} (${x.ids.join(', ')})`));
-    else lines.push(...f.openBugs.map((b) => `- ${b.id} ${b.name}: ${bugText(b)}`));
+    lines.push(...f.openBugs.map((b) => `- ${b.id} ${b.name}: ${bugText(b)}`));
     if (noTicket.length) lines.push(`Ticket not yet filed: ${noTicket.join(', ')}`);
   }
   if (f.openBlockers.length) {
     lines.push('', `Blockers (${f.openBlockers.length}):`);
-    if (groups) lines.push(...groups.blockers.map((x) => `- ${x.title} (${x.ids.join(', ')})`));
-    else lines.push(...f.openBlockers.map((b) => `- ${b.id} ${b.name}: ${one(b.reason) || 'reason not recorded'}`));
+    lines.push(...f.openBlockers.map((b) => `- ${b.id} ${b.name}: ${one(b.reason) || 'reason not recorded'}`));
   }
   return lines.join('\n');
 }
 
-const SYSTEM = `You help a QA tester shorten a daily status update. You receive, per user story, the open bugs and the blocked test cases, each with a TC id and its recorded text.
-Group items that share the same problem or the same reason, and write ONE short plain-language line per group (max 25 words).
-Rules:
-- Use only what the recorded text says. Do not add causes, fixes, severity, opinions or anything not in the text. If unsure, keep the group small or reuse the recorded wording.
-- Every TC id must appear in exactly one group. Do not invent ids. Do not drop ids.
-- Do not write counts or numbers in the line (counts are added separately). No TC ids inside the line text.
-- Keep bugs and blockers separate. Simple wording; no Playwright or code terms.
-Reply with ONE JSON object: {"stories":[{"code":"SL-001","bugs":[{"title":"...","ids":["TC-1"]}],"blockers":[{"title":"...","ids":["TC-2","TC-3"]}]}]}`;
-
-/** Validate the AI layout against the real items: unknown ids are dropped, repeats removed, forgotten items appended as-is. */
-function checkGroups(raw: Row | undefined, f: Facts): Groups {
-  const clean = (list: unknown, items: { id: string; text: string }[]): Group[] => {
-    const known = new Set(items.map((i) => i.id));
-    const used = new Set<string>();
-    const out: Group[] = [];
-    for (const x of Array.isArray(list) ? list : []) {
-      const ids = (Array.isArray(x?.ids) ? x.ids : []).map(String).filter((id: string) => known.has(id) && !used.has(id));
-      const title = one(String(x?.title ?? '').replace(/\bTC-\d+\b[,\s]*/g, ''), 200);
-      if (!ids.length || !title) continue;
-      ids.forEach((id: string) => used.add(id));
-      out.push({ title, ids });
-    }
-    for (const i of items) if (!used.has(i.id)) out.push({ title: i.text, ids: [i.id] });
-    return out;
-  };
-  return {
-    bugs: clean(raw?.bugs, f.openBugs.map((b) => ({ id: b.id, text: `${b.name}: ${bugText(b)}` }))),
-    blockers: clean(raw?.blockers, f.openBlockers.map((b) => ({ id: b.id, text: `${b.name}: ${one(b.reason) || 'reason not recorded'}` }))),
-  };
-}
-
-export async function dailyUpdate(codes: string[], from?: string, to?: string, useAi = true) {
+export async function dailyUpdate(codes: string[], from?: string, to?: string) {
   const start = from || new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
   const end = to || new Date(new Date(start).getTime() + 86_400_000).toISOString();
   if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) throw Object.assign(new Error('Invalid date'), { status: 400 });
@@ -166,30 +130,12 @@ export async function dailyUpdate(codes: string[], from?: string, to?: string, u
   const facts = picked.map((c) => storyFacts(c, start, end, all, list.find((s) => s.code === c)!));
   const t = facts.reduce((a, f) => ({ passed: a.passed + f.counts.passed, failed: a.failed + f.counts.failed, blocked: a.blocked + f.counts.blocked, notRun: a.notRun + f.counts.notRun, total: a.total + f.counts.total }), { passed: 0, failed: 0, blocked: 0, notRun: 0, total: 0 });
 
-  let source: 'ai' | 'plain' = 'plain';
-  let warning = '';
-  let aiStories: Row[] = [];
-  if (useAi && facts.some((f) => f.openBugs.length || f.openBlockers.length)) {
-    try {
-      const input = facts.map((f) => ({
-        code: f.code,
-        bugs: f.openBugs.map((b) => ({ id: b.id, text: `${b.name}: ${bugText(b)}` })),
-        blockers: f.openBlockers.map((b) => ({ id: b.id, text: `${b.name}: ${one(b.reason, 400)}` })),
-      }));
-      const raw = await chat([{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(input) }], { json: true, maxTokens: 3500 });
-      const parsed = JSON.parse(raw);
-      aiStories = Array.isArray(parsed.stories) ? parsed.stories : [];
-      source = 'ai';
-    } catch (e) {
-      warning = (e as Error).message;
-    }
-  }
   return {
-    from: start, to: end, source, warning,
+    from: start, to: end,
     overall: `Total ${t.total} | Passed ${t.passed} | Failed ${t.failed} | Blocked ${t.blocked} | Not executed ${t.notRun}`,
     stories: facts.map((f) => ({
       code: f.code,
-      text: storyText(f, source === 'ai' ? checkGroups(aiStories.find((x) => x?.code === f.code), f) : undefined),
+      text: storyText(f),
     })),
   };
 }

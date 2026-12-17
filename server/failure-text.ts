@@ -3,6 +3,9 @@
 
 const ANSI = /\u001b\[[0-9;]*m/g;
 
+/** Text without colour codes, trimmed and cut to n characters (for prompts, history lines and reports). */
+export const clip = (s: unknown, n = 1500) => String(s ?? '').replace(ANSI, '').trim().slice(0, n);
+
 /** "getByRole('button', { name: 'Add transaction' })" -> `the "Add transaction" button` */
 export function describeLocator(locator: string): string {
   const l = locator.replace(/\s+/g, ' ').trim();

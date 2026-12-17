@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import JSZip from 'jszip';
 import { rawCodesOf, brdCodesOf, latestCases } from './story-refs';
 import { currentBugs } from './bugs';
-import { clip } from './ai';
+import { clip } from './failure-text';
 import { exportSettings } from './export-settings';
 import { newestKnowledgeXlsx } from './knowledge';
 import type { RtmExportInfo } from './rtm-exports';

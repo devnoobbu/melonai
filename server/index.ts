@@ -18,7 +18,6 @@ import { testDataPlan, buildTestData, TestDataExportError } from './test-data-ex
 import { listGroups, createGroup, renameGroup, deleteGroup, assignGroups, groupIdsByCase, GroupError } from './groups';
 import { currentBugs } from './bugs';
 import { backfillHistory, backupDb, issues, timeline, recordOverride, recordNote, recordFiled, recordJiraLink } from './history';
-import { aiSettings, saveAiSettings, clearAiKey, testAiConnection, analyseCase } from './ai';
 import { storyList, saveStoryTitle, dailyUpdate } from './report';
 import { listStories, getStory, saveStory, deleteStory, renameStory, StoryError, STORY_STATUSES } from './stories';
 import { sprintCalendar, syncSprints } from './sprints';
@@ -405,15 +404,6 @@ app.put('/api/bugs/:id/jira', (req, res) => {
   res.json({ ok: true, key: key || null });
 });
 
-// OpenAI settings (stored in .env). The key itself is never sent back to the browser.
-app.get('/api/settings/ai', (_req, res) => res.json(aiSettings()));
-app.put('/api/settings/ai', (req, res) => {
-  try {
-    if (req.body?.clearKey) clearAiKey();
-    saveAiSettings({ apiKey: req.body?.apiKey, model: req.body?.model });
-    res.json(aiSettings());
-  } catch (e) { res.status(400).json({ error: (e as Error).message }); }
-});
 // Jira connection (read-only, stored in .env). The token is never sent back to the browser.
 const jiraRoute = (fn: (req: express.Request) => unknown) => async (req: express.Request, res: express.Response) => {
   try { res.json(await fn(req)); } catch (e) { res.status(e instanceof JiraError ? e.status : 500).json({ error: (e as Error).message }); }
@@ -428,19 +418,8 @@ app.get('/api/jira/issues/:key', jiraRoute((req) => getIssue(String(req.params.k
 // How the exported workbook shows the executions (Executed By name, automation footprint in Notes/Comments).
 app.get('/api/settings/export', (_req, res) => res.json(exportSettings()));
 app.put('/api/settings/export', (req, res) => res.json(saveExportSettings(req.body ?? {})));
-app.post('/api/settings/ai/test', async (_req, res) => {
-  try { res.json(await testAiConnection()); } catch (e) { res.status(502).json({ error: (e as Error).message }); }
-});
-// AI second opinion on a Failed / Blocked case: bug or blocked, why, suggested comment, ticket draft.
-app.post('/api/test-cases/:id/ai-analysis', async (req, res) => {
-  try { res.json(await analyseCase(req.params.id)); }
-  catch (e) {
-    const s = (e as any).status;
-    res.status(s === 404 || s === 409 ? s : 502).json({ error: (e as Error).message });
-  }
-});
 
-// User stories (the workbook's Requirements column) and the AI-written daily update for a selection of them.
+// User stories (the workbook's Requirements column) and the daily update for a selection of them.
 app.get('/api/stories', (_req, res) => res.json(storyList()));
 app.put('/api/stories/:code', (req, res) => {
   saveStoryTitle(req.params.code, String(req.body?.title ?? ''));
@@ -465,8 +444,8 @@ app.post('/api/user-stories/:code/rename', storyRoute((req) => renameStory(Strin
 app.delete('/api/user-stories/:code', storyRoute((req) => deleteStory(String(req.params.code), String(req.body?.reason ?? req.query.reason ?? ''))));
 app.post('/api/reports/daily', async (req, res) => {
   try {
-    const { codes, from, to, ai } = req.body ?? {};
-    res.json(await dailyUpdate(Array.isArray(codes) ? codes.map(String) : [], from, to, ai !== false));
+    const { codes, from, to } = req.body ?? {};
+    res.json(await dailyUpdate(Array.isArray(codes) ? codes.map(String) : [], from, to));
   } catch (e) {
     res.status((e as any).status === 400 ? 400 : 500).json({ error: (e as Error).message });
   }

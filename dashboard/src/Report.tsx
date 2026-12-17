@@ -11,7 +11,6 @@ export default function ReportPage({ refreshKey }: { refreshKey: string }) {
   const [from, setFrom] = usePersisted<string>('report.from', ymd(new Date()));
   const [to, setTo] = usePersisted<string>('report.to', ymd(new Date()));
   const [mod, setMod] = usePersisted<string>('report.module', '');
-  const [useAi, setUseAi] = usePersisted<boolean>('report.ai', true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [report, setReport] = useState<DailyReport | null>(null);
@@ -38,7 +37,7 @@ export default function ReportPage({ refreshKey }: { refreshKey: string }) {
     setBusy(true); setErr(null);
     try {
       const end = new Date(dayStart(to < from ? from : to).getTime() + 86_400_000);
-      const r = await api.dailyReport(sel, dayStart(from).toISOString(), end.toISOString(), useAi);
+      const r = await api.dailyReport(sel, dayStart(from).toISOString(), end.toISOString());
       setReport(r);
       setOverall(r.overall);
       setTexts(Object.fromEntries(r.stories.map((s) => [s.code, s.text])));
@@ -66,7 +65,6 @@ export default function ReportPage({ refreshKey }: { refreshKey: string }) {
         </select></label>
         <button className="btn" onClick={() => { const t = ymd(new Date()); setFrom(t); setTo(t); }}>Today</button>
         <button className="btn" onClick={() => setPicked(allOn ? sel.filter((c) => !codes.includes(c)) : [...new Set([...sel, ...codes])])}>{allOn ? 'Clear shown' : 'Select all shown'}</button>
-        <label className="small"><input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} /> Shorten with AI</label>
         <button className="btn primary" disabled={busy || !sel.length} onClick={generate}>{busy ? 'Writing…' : `Generate update (${sel.length} selected)`}</button>
       </div>
       {err && <p className="error">{err}</p>}
@@ -92,7 +90,6 @@ export default function ReportPage({ refreshKey }: { refreshKey: string }) {
         <div className="ai-box">
           <div className="bug-btns">
             <strong>Update for {label}</strong>
-            <span className={'badge ' + (report.source === 'ai' ? 's-passed' : 's-blocked')} title={report.warning}>{report.source === 'ai' ? 'AI grouped' : 'Full list'}</span>
             <button className="btn primary" onClick={() => copy('all', everything())}>{copied === 'all' ? 'Copied ✓' : 'Copy everything'}</button>
           </div>
           <label className="field-label">Overall</label>

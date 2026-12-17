@@ -8,7 +8,7 @@ import { bugsWithSprint, isCancelled } from './defect-tracker-export';
 import { exportSettings } from './export-settings';
 import { newestKnowledgeXlsx } from './knowledge';
 import { idRanges } from './rtm';
-import { clip } from './ai';
+import { clip } from './failure-text';
 import {
   BUCKETS, Bucket, Counts, executedOf, Snapshot, SnapCase, SnapDefect, Change, CHANGE_LABEL, BUCKET_LABEL, Bottleneck,
   diffCases, lastReport, reportOn, getReport,insertReport, insertCorrection, insertDateCorrection, dateCorrections, insertDefectAddition, defectAdditions,
