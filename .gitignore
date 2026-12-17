@@ -1,0 +1,9 @@
+node_modules/
+.env
+.auth/
+test-results/
+playwright-report/
+data/
+
+# Office lock files
+~$*

@@ -1,0 +1,30 @@
+{
+  "_comment": "Normal work in this repo runs without approval. Safety comes from the security-guard hook (~/.claude/hooks/security-guard.cjs): it still denies laptop-damaging commands and QA database writes, and asks before git push, outside hosts, installs and deletes outside the project, whatever is allowed here.",
+  "permissions": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Edit",
+      "MultiEdit",
+      "Write",
+      "NotebookEdit",
+      "Bash",
+      "PowerShell",
+      "WebFetch",
+      "mcp__platform__platform_status",
+      "mcp__platform__notify_user",
+      "mcp__platform__restart_service"
+    ],
+    "deny": [
+      "Edit(./data/dashboard.db*)",
+      "Write(./data/dashboard.db*)",
+      "Edit(./data/backups/**)",
+      "Write(./data/backups/**)",
+      "Edit(./projects/*/data/dashboard.db*)",
+      "Write(./projects/*/data/dashboard.db*)",
+      "Edit(./projects/*/data/backups/**)",
+      "Write(./projects/*/data/backups/**)"
+    ]
+  }
+}
