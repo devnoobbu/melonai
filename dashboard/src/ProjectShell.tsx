@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import App from './App';
+import AiIntegrationPage, { aiReady } from './AiIntegration';
 import { currentProject, Project, projectsApi, setCurrentProject } from './project';
 
 // The Melon QA frame: a side menu of projects (collapsible) and, next to it, the whole dashboard of the chosen project.
@@ -22,7 +23,7 @@ function NewProjectForm({ onCreated, onCancel, first }: { onCreated: (p: Project
     <form className={'project-form' + (first ? ' first' : '')} onSubmit={submit}>
       <label className="field">
         <div className="field-label">Project name</div>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Customer Portal" maxLength={60} disabled={busy} />
+        <input autoFocus={!first} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Customer Portal" maxLength={60} disabled={busy} />
       </label>
       <label className="field">
         <div className="field-label">What it tests (optional)</div>
@@ -38,11 +39,36 @@ function NewProjectForm({ onCreated, onCancel, first }: { onCreated: (p: Project
   );
 }
 
+/** A new install: Claude Code or Codex must be installed and logged in before the first project is made. */
+function FirstRun({ onCreated }: { onCreated: (p: Project) => void }) {
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    const check = () => aiReady().then((r) => { if (live) setReady(r); });
+    check();
+    const t = setInterval(check, 5000); // picks up a login done in the setup manager below or in a terminal
+    return () => { live = false; clearInterval(t); };
+  }, []);
+  return (
+    <div className="project-welcome first-run">
+      <h1>Melon QA</h1>
+      <p className="muted">Each project has its own test cases, runs, E2E and Sanity scenarios, access checks, user stories, test data, settings and AI Terminal chats. The AI login is shared by all of them.</p>
+      <h2>Step 1 · Connect Claude Code or Codex {ready && <span className="badge s-passed">ready</span>}</h2>
+      {!ready && <p className="muted">Install and log in to at least one of them.</p>}
+      <AiIntegrationPage open />
+      <h2>Step 2 · Create your first project</h2>
+      {ready ? <NewProjectForm onCreated={onCreated} first />
+        : <p className="muted">{ready === null ? 'Checking the AI CLIs…' : 'Available once Claude Code or Codex is installed and logged in.'}</p>}
+    </div>
+  );
+}
+
 export default function ProjectShell() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [active, setActive] = useState(currentProject());
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; } });
   const [adding, setAdding] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -61,6 +87,7 @@ export default function ProjectShell() {
   useEffect(() => { load(); }, [load]);
 
   const open = (slug: string) => {
+    setAiOpen(false);
     if (slug === active) return;
     setCurrentProject(slug);
     setActive(slug);
@@ -70,7 +97,7 @@ export default function ProjectShell() {
     try { localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1'); } catch { /* not remembered */ }
     return !c;
   });
-  const created = (p: Project) => { setProjects((l) => [...(l ?? []), p]); setAdding(false); setCurrentProject(p.slug); setActive(p.slug); };
+  const created = (p: Project) => { setAiOpen(false); setProjects((l) => [...(l ?? []), p]); setAdding(false); setCurrentProject(p.slug); setActive(p.slug); };
 
   const project = projects?.find((p) => p.slug === active) ?? null;
 
@@ -85,13 +112,13 @@ export default function ProjectShell() {
         </div>
         <nav className="project-list">
           {(projects ?? []).map((p) => (
-            <button key={p.slug} className={'project-item' + (p.slug === active ? ' on' : '')} onClick={() => open(p.slug)} title={p.description ? `${p.name} — ${p.description}` : p.name} aria-current={p.slug === active ? 'page' : undefined}>
+            <button key={p.slug} className={'project-item' + (p.slug === active && !aiOpen ? ' on' : '')} onClick={() => open(p.slug)} title={p.description ? `${p.name} — ${p.description}` : p.name} aria-current={p.slug === active ? 'page' : undefined}>
               <span className="project-avatar">{initials(p.name)}</span>
               {!collapsed && <span className="project-name">{p.name}</span>}
             </button>
           ))}
         </nav>
-        {adding && !collapsed
+        {!projects?.length ? null : adding && !collapsed
           ? <NewProjectForm onCreated={created} onCancel={() => setAdding(false)} />
           : (
             <button className="project-item project-add" onClick={() => { setCollapsed(false); setAdding(true); }} title="Add a project" aria-label="Add a project">
@@ -99,19 +126,18 @@ export default function ProjectShell() {
               {!collapsed && <span className="project-name">New project</span>}
             </button>
           )}
+        <button className={'project-item project-ai' + (aiOpen ? ' on' : '')} onClick={() => setAiOpen(true)} title="AI Integration: Claude Code and Codex, shared by every project" aria-label="AI Integration" aria-current={aiOpen ? 'page' : undefined}>
+          <span className="project-avatar">AI</span>
+          {!collapsed && <span className="project-name">AI Integration</span>}
+        </button>
       </aside>
 
       <main className="project-main">
         {error && <div className="error-bar">Projects could not be loaded: {error}</div>}
         {projects === null ? <p className="muted project-loading">Loading projects…</p>
-          : !project ? (
-            <div className="project-welcome">
-              <h1>Melon QA</h1>
-              <p className="muted">Create your first project. Each project has its own test cases, runs, E2E and Sanity scenarios, access checks, user stories, test data, settings and AI Terminal.</p>
-              <NewProjectForm onCreated={created} first />
-            </div>
-          )
-          : <App key={project.slug} project={project} />}
+          : !project ? <FirstRun onCreated={created} />
+          : aiOpen ? <div className="project-ai-page"><h1>AI Integration</h1><AiIntegrationPage open /></div>
+          : <App key={project.slug} project={project} onOpenAiSetup={() => setAiOpen(true)} />}
       </main>
     </div>
   );

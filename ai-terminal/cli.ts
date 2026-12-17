@@ -56,7 +56,7 @@ export function spawnTarget(cli: string): { command: string; prefix: string[] } 
 
 export function spawnCli(args: string[], opts: SpawnOptions = {}): ChildProcess {
   const loc = locateCli();
-  if (!loc) throw Object.assign(new Error('Claude Code is not installed (or not found). Open Settings → Claude Code Setup Manager.'), { code: 'CLI_MISSING' });
+  if (!loc) throw Object.assign(new Error('Claude Code is not installed (or not found). Open AI Integration (side menu) → Claude Code Setup Manager.'), { code: 'CLI_MISSING' });
   const t = spawnTarget(loc.path);
   return spawn(t.command, [...t.prefix, ...args], { cwd: workingDir(), windowsHide: true, ...opts, env: { ...process.env, ...(opts.env ?? {}) } });
 }

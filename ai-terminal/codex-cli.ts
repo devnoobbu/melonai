@@ -38,7 +38,7 @@ export function locateCodex(): CliLocation | null {
 
 export function spawnCodex(args: string[], opts: SpawnOptions = {}): ChildProcess {
   const loc = locateCodex();
-  if (!loc) throw Object.assign(new Error('Codex CLI is not installed (or not found). Open Settings → Codex Setup Manager.'), { code: 'CLI_MISSING' });
+  if (!loc) throw Object.assign(new Error('Codex CLI is not installed (or not found). Open AI Integration (side menu) → Codex Setup Manager.'), { code: 'CLI_MISSING' });
   const t = spawnTarget(loc.path);
   return spawn(t.command, [...t.prefix, ...args], { cwd: workingDir(), windowsHide: true, ...opts, env: { ...process.env, ...(opts.env ?? {}) } });
 }

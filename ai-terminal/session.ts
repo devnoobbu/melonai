@@ -47,7 +47,7 @@ interface Pending { itemId: string; input: any; suggestions: any[] }
 function classifyError(text: string): { level: NoticeLevel; title: string; body: string; actions?: NoticeAction[] } | null {
   const t = text.toLowerCase();
   if (/oauth|not logged in|log in|login|authenticat|unauthori[sz]ed|401|invalid api key|credential/.test(t) && !/refreshing it or exited mid-refresh/.test(t)) {
-    return { level: 'manual', title: 'Claude Code authentication required', body: `${text}\n\nLog in again from Settings → Claude Code Setup Manager, then retry.`, actions: [{ label: 'Open Settings', action: 'open-settings' }, { label: 'Retry', action: 'retry', kind: 'primary' }] };
+    return { level: 'manual', title: 'Claude Code authentication required', body: `${text}\n\nLog in again from AI Integration (side menu) → Claude Code Setup Manager, then retry.`, actions: [{ label: 'Open AI Integration', action: 'open-settings' }, { label: 'Retry', action: 'retry', kind: 'primary' }] };
   }
   if (/refreshing it or exited mid-refresh/.test(t)) {
     return { level: 'warning', title: 'Claude Code login is being refreshed', body: `${text}\n\nAnother Claude Code process (e.g. the desktop app) was refreshing the login at the same moment. Wait a minute and retry.`, actions: [{ label: 'Retry', action: 'retry', kind: 'primary' }] };
@@ -234,7 +234,7 @@ export class ClaudeSession {
     if (err) {
       const missing = (err as any).code === 'ENOENT';
       this.notice('error', missing ? 'Claude Code is not installed' : 'Claude Code could not start', missing ? 'The Claude Code executable was not found.' : err.message,
-        { actions: [{ label: 'Open Settings', action: 'open-settings' }] });
+        { actions: [{ label: 'Open AI Integration', action: 'open-settings' }] });
       return;
     }
     if (!wasWorking || stopped) return;
@@ -251,7 +251,7 @@ export class ClaudeSession {
     const known = classifyError(tail);
     if (known) this.notice(known.level, known.title, known.body, { actions: known.actions });
     else this.notice('error', 'Claude Code execution stopped unexpectedly', `The Claude Code process exited with code ${code} while it was working.${tail ? `\n\n${tail}` : ''}`,
-      { actions: [{ label: 'Retry', action: 'retry', kind: 'primary' }, { label: 'Open Settings', action: 'open-settings' }] });
+      { actions: [{ label: 'Retry', action: 'retry', kind: 'primary' }, { label: 'Open AI Integration', action: 'open-settings' }] });
   }
 
   private clearTimers() {

@@ -31,7 +31,7 @@ export function OpOutput({ op, onInput, onCancel }: { op: Op; onInput?: (t: stri
   );
 }
 
-/** Settings → AI Integration → Claude Code Setup Manager. */
+/** AI Integration (side menu, shared by every project) → Claude Code Setup Manager. */
 export default function ClaudeSetup() {
   const [st, setSt] = useState<SetupStatus | null>(null);
   const [down, setDown] = useState<{ cli: CliStatus | null; reachable: boolean } | null>(null);

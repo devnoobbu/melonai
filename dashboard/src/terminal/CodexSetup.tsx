@@ -3,7 +3,7 @@ import { ai, AiConfig, CliStatus, Engine, ModelInfo, Op, SetupPlans } from './cl
 import { OpOutput, PathEditor } from './ClaudeSetup';
 import './terminal.css';
 
-/** Settings → AI Integration → Codex Setup Manager: the same install / login / update flow as Claude Code, for the Codex CLI. */
+/** AI Integration (side menu, shared by every project) → Codex Setup Manager: the same install / login / update flow as Claude Code, for the Codex CLI. */
 export default function CodexSetup() {
   const [cli, setCli] = useState<CliStatus | null>(null);
   const [cfg, setCfg] = useState<AiConfig | null>(null);

@@ -556,4 +556,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .project-loading { padding: 24px; }
 .project-welcome { max-width: 640px; margin: 12vh auto 0; padding: 0 24px; }
 .project-welcome h1 { margin: 0 0 6px; color: var(--brand); }
+.project-welcome.first-run { max-width: 860px; margin-top: 6vh; padding-bottom: 48px; }
+.project-welcome.first-run h2 { margin: 28px 0 10px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+.project-ai { margin-top: auto; }
+.project-ai-page { max-width: 860px; padding: 24px; }
+.project-ai-page h1 { margin: 0 0 12px; color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .project-nav { transition: none; } }

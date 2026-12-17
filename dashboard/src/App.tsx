@@ -48,7 +48,7 @@ const fmtDur = (ms?: number | null) => {
 const runDuration = (r: Run) =>
   r.finished_at ? fmtDur(new Date(r.finished_at).getTime() - new Date(r.started_at).getTime()) : 'running…';
 
-export default function App({ project }: { project: Project }) {
+export default function App({ project, onOpenAiSetup }: { project: Project; onOpenAiSetup: () => void }) {
   const [reg, setReg] = useState<RegressionOverview | null>(null);
   const [tab, setTab] = usePersisted<'cases' | 'runs' | 'regression' | 'e2e' | 'sanity' | 'uam' | 'bugs' | 'blocked' | 'report' | 'stories' | 'data' | 'ai' | 'shell' | 'trash' | 'settings'>('tab', 'cases');
   // slide direction: the new tab enters from the side it sits on, relative to the previous tab
@@ -254,7 +254,7 @@ export default function App({ project }: { project: Project }) {
       <div className={'tab-pane ' + slide} key={tab} ref={setPaneEl}>
       {tab === 'report' && <ReportPage refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} />}
       {tab === 'settings' && <SettingsPage />}
-      {tab === 'ai' && <AiTerminal onOpenSettings={() => setTab('settings')} />}
+      {tab === 'ai' && <AiTerminal onOpenSettings={onOpenAiSetup} />}
       {tab === 'shell' && <Suspense fallback={<p className="muted">Loading shell…</p>}><ShellPage /></Suspense>}
       {tab === 'data' && <TestDataPage />}
       {tab === 'stories' && <UserStoriesPage refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.map((c) => c.id + c.requirement_ids + c.last_status).join()} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />}
@@ -375,7 +375,7 @@ export default function App({ project }: { project: Project }) {
       {tab === 'bugs' && <><BugsPage refreshKey={runs[0]?.id + ':' + runs[0]?.status} onChanged={refresh} /><IssueHistoryPage kind="Bug" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} /></>}
       </div>
 
-      <ChatWidget hidden={tab === 'ai'} onExpand={() => setTab('ai')} onOpenSettings={() => setTab('settings')} />
+      <ChatWidget hidden={tab === 'ai'} onExpand={() => setTab('ai')} onOpenSettings={onOpenAiSetup} />
 
       {creating && (
         <div className="overlay" onClick={() => setCreating(false)}>

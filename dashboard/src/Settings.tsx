@@ -5,12 +5,10 @@ import AiSettingsPanel from './Ai';
 import JiraSettingsPanel from './JiraSettings';
 import AutomationSettingsPanel from './AutomationSettings';
 import BackupSettingsPanel from './BackupSettings';
-import ClaudeSetup from './terminal/ClaudeSetup';
-import CodexSetup from './terminal/CodexSetup';
 
 /** One Settings section: a header that expands / collapses its body (collapsed by default). */
-function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function Section({ title, hint, children, defaultOpen = false }: { title: string; hint: string; children: ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <section className={`set-sec${open ? ' open' : ''}`}>
       <button className="set-sec-head" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -84,8 +82,7 @@ export default function SettingsPage() {
       <Section title="Backup" hint="Back up the QA data to a local folder and Google Drive, by hand or on a schedule"><BackupSettingsPanel /></Section>
       <Section title="Jira connection" hint="Read-only link to a Jira board for the AI Terminal's Jira board panel"><JiraSettingsPanel /></Section>
       <Section title="AI assistant (OpenAI)" hint="API key and model for “Analyse bug / blocked”"><AiSettingsPanel /></Section>
-      <Section title="AI Integration → Claude Code Setup Manager" hint="Install, login, updates and preferences of the AI Terminal"><ClaudeSetup /></Section>
-      <Section title="AI Integration → Codex Setup Manager" hint="Install, login and updates of the OpenAI Codex CLI; engine for new chats"><CodexSetup /></Section>
+      <p className="muted small">Claude Code and Codex (install, login, AI Terminal preferences) are shared by every project: see <b>AI Integration</b> in the side menu.</p>
     </div>
   );
 }

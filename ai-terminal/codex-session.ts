@@ -40,7 +40,7 @@ export function codexPolicy(mode: PermissionMode): { approval: string; sandbox: 
 function classifyError(text: string): { level: NoticeLevel; title: string; body: string; actions?: NoticeAction[] } | null {
   const t = text.toLowerCase();
   if (/not logged in|log ?in|unauthori[sz]ed|401|invalid api key|authenticat|token.*expired|refresh token/.test(t)) {
-    return { level: 'manual', title: 'Codex authentication required', body: `${text}\n\nLog in again from Settings → Codex Setup Manager, then retry.`, actions: [{ label: 'Open Settings', action: 'open-settings' }, { label: 'Retry', action: 'retry', kind: 'primary' }] };
+    return { level: 'manual', title: 'Codex authentication required', body: `${text}\n\nLog in again from AI Integration (side menu) → Codex Setup Manager, then retry.`, actions: [{ label: 'Open AI Integration', action: 'open-settings' }, { label: 'Retry', action: 'retry', kind: 'primary' }] };
   }
   if (/usage limit|limit reached|rate.?limit|quota|too many requests|429/.test(t)) {
     return { level: 'warning', title: 'Codex usage limit reached', body: `${text}\n\nThis comes from your ChatGPT plan / OpenAI account. Wait until the limit resets (or pick a smaller model) and retry.`, actions: [{ label: 'Retry', action: 'retry' }] };
@@ -54,7 +54,7 @@ function classifyError(text: string): { level: NoticeLevel; title: string; body:
     return {
       level: 'manual', title: 'Codex cannot reach OpenAI',
       body: `${text}\n\nCodex could not connect to its backend. When you are logged in with ChatGPT, Codex talks to chatgpt.com, and some networks (e.g. a company firewall) block that site. Try one of these:\n- Ask IT to allow chatgpt.com, or use another network / VPN.\n- Or log in with an OpenAI API key instead (it uses api.openai.com, billed per use on your OpenAI API account): run "codex login --with-api-key" in a terminal.\nThen press Retry.`,
-      actions: [{ label: 'Open Settings', action: 'open-settings' }, { label: 'Retry', action: 'retry', kind: 'primary' }],
+      actions: [{ label: 'Open AI Integration', action: 'open-settings' }, { label: 'Retry', action: 'retry', kind: 'primary' }],
     };
   }
   return null;
@@ -233,7 +233,7 @@ export class CodexSession {
     this.setStatus('idle');
     if (err) {
       const missing = (err as any).code === 'ENOENT';
-      this.notice('error', missing ? 'Codex CLI is not installed' : 'Codex could not start', missing ? 'The Codex executable was not found.' : err.message, { actions: [{ label: 'Open Settings', action: 'open-settings' }] });
+      this.notice('error', missing ? 'Codex CLI is not installed' : 'Codex could not start', missing ? 'The Codex executable was not found.' : err.message, { actions: [{ label: 'Open AI Integration', action: 'open-settings' }] });
       return;
     }
     if (!wasWorking || stopped) return;
@@ -241,7 +241,7 @@ export class CodexSession {
     const known = classifyError(`${this.lastError ?? ''}\n${tail}`.trim());
     if (known) this.notice(known.level, known.title, known.body, { actions: known.actions });
     else this.notice('error', 'Codex execution stopped unexpectedly', `The Codex process exited with code ${code} while it was working.${tail ? `\n\n${tail}` : ''}`,
-      { actions: [{ label: 'Retry', action: 'retry', kind: 'primary' }, { label: 'Open Settings', action: 'open-settings' }] });
+      { actions: [{ label: 'Retry', action: 'retry', kind: 'primary' }, { label: 'Open AI Integration', action: 'open-settings' }] });
   }
 
   private clearTimers() {

@@ -401,8 +401,8 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
           {attention.length > 0 && <button className="pill p-attn" onClick={() => jumpTo(attention[0].id)}>⚑ {attention.length} item{attention.length > 1 ? 's' : ''} need{attention.length > 1 ? '' : 's'} you</button>}
         </div>
 
-        {cliMissing && <div className="banner warn">{ENGINE_NAME[engine]} is not available ({cli!.installed ? 'it does not start' : 'not installed'}). <button className="linkish" onClick={onOpenSettings}>Open Settings → {setupName}</button></div>}
-        {notLoggedIn && <div className="banner warn">{ENGINE_NAME[engine]} authentication required. <button className="linkish" onClick={onOpenSettings}>Log in from Settings → {setupName}</button></div>}
+        {cliMissing && <div className="banner warn">{ENGINE_NAME[engine]} is not available ({cli!.installed ? 'it does not start' : 'not installed'}). <button className="linkish" onClick={onOpenSettings}>Open AI Integration → {setupName}</button></div>}
+        {notLoggedIn && <div className="banner warn">{ENGINE_NAME[engine]} authentication required. <button className="linkish" onClick={onOpenSettings}>Log in from AI Integration → {setupName}</button></div>}
         {notifs.filter((n) => !n.resolved).map((n) => <NoticeCard key={n.id} n={n} compact onAction={(a, args) => ai.notificationAction(n.id, a, args)} />)}
         {err && <div className="error-bar" onClick={() => setErr(null)}>{err}</div>}
 
@@ -551,7 +551,7 @@ function ServiceOffline({ conn, info, onRetry, onOpenSettings }: { conn: ConnSta
       <div className="bug-btns">
         <button className="btn primary" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start AI Terminal service'}</button>
         <button className="btn" onClick={onRetry}>Retry connecting</button>
-        <button className="btn" onClick={onOpenSettings}>Open Settings</button>
+        <button className="btn" onClick={onOpenSettings}>Open AI Integration</button>
       </div>
       {msg && <p className="small">{msg}</p>}
       <p className="muted small">Or start it yourself from the project folder:</p>
