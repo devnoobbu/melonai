@@ -115,7 +115,7 @@ async function supervisorRestart(name: string): Promise<void> {
 export type ServiceName = 'qa-backend' | 'dashboard-ui' | 'ai-terminal';
 export const SERVICE_NAMES: ServiceName[] = ['qa-backend', 'dashboard-ui', 'ai-terminal'];
 const SUP_NAME: Record<ServiceName, string> = { 'qa-backend': 'api', 'dashboard-ui': 'ui', 'ai-terminal': 'terminal' };
-const LABEL: Record<ServiceName, string> = { 'qa-backend': 'QA dashboard API', 'dashboard-ui': 'Dashboard UI', 'ai-terminal': 'AI Terminal service' };
+const LABEL: Record<ServiceName, string> = { 'qa-backend': 'QA dashboard API', 'dashboard-ui': 'Dashboard UI', 'ai-terminal': 'Melon Chat service' };
 
 function scripts(): Record<string, string> {
   return readJson<{ scripts?: Record<string, string> }>(path.join(REPO_ROOT, 'package.json'), {}).scripts ?? {};
@@ -128,7 +128,7 @@ export async function manualSteps(service: ServiceName): Promise<{ steps: string
   if (service === 'ai-terminal') {
     const cmd = s['ai-terminal'] ? 'npm run ai-terminal' : 'npx tsx ai-terminal/service.ts';
     return {
-      steps: ['Stop the running AI Terminal service (Ctrl+C in its terminal window).', `From the project folder (${REPO_ROOT}) run: ${cmd}`, 'Come back to the AI Terminal tab; it reconnects by itself and earlier conversations resume from their saved session.'],
+      steps: ['Stop the running Melon Chat service (Ctrl+C in its terminal window).', `From the project folder (${REPO_ROOT}) run: ${cmd}`, 'Come back to the Melon Chat tab; it reconnects by itself and earlier conversations resume from their saved session.'],
       commands: [cmd],
     };
   }
@@ -142,7 +142,7 @@ export async function manualSteps(service: ServiceName): Promise<{ steps: string
     `From the project folder (${REPO_ROOT}) run: ${cmd}`,
     'Refresh the browser.',
   ];
-  if (s.platform) steps.push('Tip: start the QA app with "npm run platform" instead, and the AI Terminal can restart it for you next time.');
+  if (s.platform) steps.push('Tip: start the QA app with "npm run platform" instead, and the Melon Chat can restart it for you next time.');
   return { steps, commands: [cmd] };
 }
 
@@ -160,7 +160,7 @@ export async function assessRestart(service: ServiceName, ctx: { runningSessions
   const base = { service, label: LABEL[service] };
   if (!sup.running || !svc || !svc.managed) {
     const why = !sup.running
-      ? 'The AI Terminal supervisor is not running, so no process here can restart it.'
+      ? 'The Melon Chat supervisor is not running, so no process here can restart it.'
       : !svc ? `The ${LABEL[service]} is not managed by the restart controller (started outside "npm run platform").`
         : `The ${LABEL[service]} was already running when the supervisor started, so it is not managed by the restart controller.`;
     return { ...base, decision: 'manual', reasons: [why], ...(await manualSteps(service)) };
@@ -174,7 +174,7 @@ export async function assessRestart(service: ServiceName, ctx: { runningSessions
     // Ending the requesting conversation's own turn is part of its task (it continues by itself after the
     // restart), so it is no reason to ask. Interrupting anyone else's work is.
     // ctx.runningSessions excludes the requesting conversation.
-    if (!ctx.requestedBySession) reasons.push('Restarting the AI Terminal service ends any Claude turn in progress.');
+    if (!ctx.requestedBySession) reasons.push('Restarting the Melon Chat service ends any Claude turn in progress.');
     else if (ctx.runningSessions > 0) reasons.push(`${ctx.runningSessions} other Claude session(s) are working right now and will be interrupted.`);
   }
   if (!getConfig().autoRestart) reasons.push('Automatic restarts are turned off in Settings.');
@@ -184,7 +184,7 @@ export async function assessRestart(service: ServiceName, ctx: { runningSessions
 /** Restarts a managed service through the supervisor and waits until it answers again. */
 export async function performRestart(service: ServiceName): Promise<{ ok: boolean; message: string }> {
   await supervisorRestart(SUP_NAME[service]);
-  if (service === 'ai-terminal') return { ok: true, message: 'Restart requested; the AI Terminal service is going down now.' };
+  if (service === 'ai-terminal') return { ok: true, message: 'Restart requested; the Melon Chat service is going down now.' };
   const deadline = Date.now() + 90_000;
   await new Promise((r) => setTimeout(r, 1500));
   while (Date.now() < deadline) {

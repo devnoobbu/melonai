@@ -34,7 +34,7 @@ function NewProjectForm({ onCreated, onCancel, first }: { onCreated: (p: Project
         <button className="btn primary" type="submit" disabled={busy || !name.trim()}>{busy ? 'Creating…' : 'Create project'}</button>
         {onCancel && <button className="btn" type="button" onClick={onCancel} disabled={busy}>Cancel</button>}
       </div>
-      <p className="muted small">It starts empty: its own test cases, runs, E2E, Sanity, Access, stories, test data, settings and AI Terminal chats, in projects/&lt;name&gt;/.</p>
+      <p className="muted small">It starts empty: its own test cases, runs, E2E, Sanity, Access, stories, test data, settings and Melon Chat chats, in projects/&lt;name&gt;/.</p>
     </form>
   );
 }
@@ -52,7 +52,7 @@ function FirstRun({ onCreated }: { onCreated: (p: Project) => void }) {
   return (
     <div className="project-welcome first-run">
       <h1>Melon QA</h1>
-      <p className="muted">Each project has its own test cases, runs, E2E and Sanity scenarios, access checks, user stories, test data, settings and AI Terminal chats. The AI login is shared by all of them.</p>
+      <p className="muted">Each project has its own test cases, runs, E2E and Sanity scenarios, access checks, user stories, test data, settings and Melon Chat chats. The AI login is shared by all of them.</p>
       <h2>Step 1 · Connect Claude Code or Codex {ready && <span className="badge s-passed">ready</span>}</h2>
       {!ready && <p className="muted">Install and log in to at least one of them.</p>}
       <AiIntegrationPage open />

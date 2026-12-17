@@ -1,4 +1,4 @@
-// Images in chat messages: paste (Ctrl+V), drop or pick them in the composer; they upload to the AI Terminal service at
+// Images in chat messages: paste (Ctrl+V), drop or pick them in the composer; they upload to the Melon Chat service at
 // once and go with the next message. Sent messages show them as thumbnails; a click opens the full image.
 import { ClipboardEvent, DragEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';

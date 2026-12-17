@@ -5,10 +5,10 @@ import BackupGoogle from './BackupGoogle';
 
 const PARTS: { key: Exclude<BackupPart, 'passwords'>; label: string; hint: string }[] = [
   { key: 'database', label: 'QA database', hint: 'Test cases and their change history, runs, bugs, blocked, bug & blocked history, user stories, test data, QA updates, settings' },
-  { key: 'knowledge', label: 'Project knowledge', hint: 'Documents uploaded in the AI Terminal (BRD, RTM, templates)' },
+  { key: 'knowledge', label: 'Project knowledge', hint: 'Documents uploaded in the Melon Chat (BRD, RTM, templates)' },
   { key: 'screenshots', label: 'Run screenshots', hint: 'Evidence of failed / blocked cases in Run history and Bugs' },
   { key: 'exports', label: 'Export history', hint: 'Kept Test Case and RTM workbooks' },
-  { key: 'aiChats', label: 'AI Terminal chats', hint: 'Conversations and the files attached to them' },
+  { key: 'aiChats', label: 'Melon Chat chats', hint: 'Conversations and the files attached to them' },
 ];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

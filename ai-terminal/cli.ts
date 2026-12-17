@@ -176,7 +176,7 @@ export function installPlan(): CommandPlan {
       description: 'Downloads and runs the official installer script from claude.ai in PowerShell. It installs the native build for your user account only (no administrator rights needed).',
       command: 'powershell.exe', args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; irm https://claude.ai/install.ps1 | iex'],
       display: 'irm https://claude.ai/install.ps1 | iex',
-      manual: ['Open PowerShell', 'Run: irm https://claude.ai/install.ps1 | iex', 'Close and reopen the terminal, then run: claude --version', 'Restart the AI Terminal service so it sees the new PATH (or set the executable path in Settings).'],
+      manual: ['Open PowerShell', 'Run: irm https://claude.ai/install.ps1 | iex', 'Close and reopen the terminal, then run: claude --version', 'Restart the Melon Chat service so it sees the new PATH (or set the executable path in Settings).'],
     };
   }
   return {
@@ -184,7 +184,7 @@ export function installPlan(): CommandPlan {
     description: 'Downloads and runs the official install script from claude.ai. It installs the native build for your user account only (no sudo needed).',
     command: 'bash', args: ['-c', 'curl -fsSL https://claude.ai/install.sh | bash'],
     display: 'curl -fsSL https://claude.ai/install.sh | bash',
-    manual: ['Open a terminal', 'Run: curl -fsSL https://claude.ai/install.sh | bash', 'Open a new terminal and run: claude --version', 'Restart the AI Terminal service so it sees the new PATH (or set the executable path in Settings).'],
+    manual: ['Open a terminal', 'Run: curl -fsSL https://claude.ai/install.sh | bash', 'Open a new terminal and run: claude --version', 'Restart the Melon Chat service so it sees the new PATH (or set the executable path in Settings).'],
   };
 }
 

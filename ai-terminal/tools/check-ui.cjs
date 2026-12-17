@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * UI check for the dashboard, used by Claude in the AI Terminal to SEE the result of a UI change instead of assuming it.
+ * UI check for the dashboard, used by Claude in the Melon Chat to SEE the result of a UI change instead of assuming it.
  * Opens the dashboard in headless Chromium, optionally clicks things, then reports console/page errors, screenshots and
  * (with --sample) how a CSS animation/transition really plays: the element is measured at fixed moments by seeking its
  * animations, so the numbers do not depend on machine speed.
  *
- *   node ai-terminal/tools/check-ui.cjs --url http://localhost:5173 --click "AI Terminal" --click "Trash" --sample ".tab-pane" --frames 0,100,200,300,500
+ *   node ai-terminal/tools/check-ui.cjs --url http://localhost:5173 --click "Melon Chat" --click "Trash" --sample ".tab-pane" --frames 0,100,200,300,500
  *
  * Options
  *   --url <url>          page to open (default http://localhost:5173)

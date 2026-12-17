@@ -77,7 +77,7 @@ const CODE_PATH = new RegExp(`^(?:[A-Za-z]:[\\\\/]|\\.{0,2}[\\\\/]?[\\w.-]+[\\\\
 const fileUrlToPath = (href: string) => decodeURIComponent(href.replace(/^file:\/\/\/?/i, ''));
 const isLocalHref = (href: string) => /^(?:file:\/\/|[A-Za-z]:[\\/])/i.test(href);
 
-/** Fetches the file through the AI Terminal service (the token travels in a header) and shows it in a new tab. */
+/** Fetches the file through the Melon Chat service (the token travels in a header) and shows it in a new tab. */
 async function openLocalFile(path: string) {
   const w = window.open('', '_blank'); // opened now, inside the click, so the popup blocker allows it
   if (w) w.document.title = path.split(/[\\/]/).pop() ?? path;

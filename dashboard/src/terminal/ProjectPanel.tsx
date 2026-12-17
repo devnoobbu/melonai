@@ -226,7 +226,7 @@ export function ProjectPanel({ conn, setup, codexCli, runtime, project, sessions
                 {s.managed && <button className="btn small-btn" disabled={!!busy} onClick={() => restart(s.name, s.label)}>{busy === s.name ? 'Restarting…' : 'Restart'}</button>}
               </div>
             ))}
-            {!runtime.supervisor && <p className="muted small">The supervisor is not running, so nothing can be restarted from here. Start with <code>npm run platform</code> to let the AI Terminal restart the QA app.</p>}
+            {!runtime.supervisor && <p className="muted small">The supervisor is not running, so nothing can be restarted from here. Start with <code>npm run platform</code> to let the Melon Chat restart the QA app.</p>}
             {runtime.activeAutomationRunId && <p className="small"><span className="badge s-running">automation run #{runtime.activeAutomationRunId}</span></p>}
             {restartMsg && <p className="small">{restartMsg}</p>}
           </>

@@ -13,8 +13,8 @@
  */
 const fs = require('node:fs');
 
-const BASE = `http://127.0.0.1:${process.env.DASHBOARD_PORT || 3001}/api`;
-// The Melon QA project to work on: set by the AI Terminal for each chat (or MELON_PROJECT=<slug> by hand).
+const BASE = `http://127.0.0.1:${process.env.DASHBOARD_PORT || 3001}/api`;
+// The Melon QA project to work on: set by the Melon Chat for each chat (or MELON_PROJECT=<slug> by hand).
 const PROJECT = process.env.MELON_PROJECT || '';
 const [cmd, a, b] = process.argv.slice(2);
 

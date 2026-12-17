@@ -1,4 +1,4 @@
-// Client for the local AI Terminal service (ai-terminal/service.ts). It is a separate process from the QA API, so the
+// Client for the local Melon Chat service (ai-terminal/service.ts). It is a separate process from the QA API, so the
 // dashboard keeps working when it is not running, and the terminal keeps its sessions when the QA API restarts.
 
 export const SERVICE_URL: string = (import.meta.env.VITE_AI_TERMINAL_URL as string | undefined) || 'http://127.0.0.1:3002';
@@ -75,7 +75,7 @@ export class ServiceDown extends Error {}
 
 async function handshake() {
   let r: Response;
-  try { r = await fetch(`${SERVICE_URL}/handshake`, { cache: 'no-store' }); } catch { throw new ServiceDown('The AI Terminal service is not running.'); }
+  try { r = await fetch(`${SERVICE_URL}/handshake`, { cache: 'no-store' }); } catch { throw new ServiceDown('The Melon Chat service is not running.'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error ?? `Handshake failed (${r.status})`);
   token = j.token;
@@ -92,7 +92,7 @@ export async function call<T = any>(method: string, path: string, body?: unknown
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ServiceDown('The AI Terminal service is not reachable.');
+    throw new ServiceDown('The Melon Chat service is not reachable.');
   }
   if (r.status === 401 && !retried) { token = null; return call<T>(method, path, body, true); } // service restarted: new token
   const j = await r.json().catch(() => ({}));
@@ -107,7 +107,7 @@ async function rawCall(method: string, path: string, body?: Blob, retried = fals
   try {
     r = await fetch(`${SERVICE_URL}${path}`, { method, cache: 'no-store', headers: { 'x-ai-token': token!, ...(body ? { 'content-type': 'application/octet-stream' } : {}) }, body });
   } catch {
-    throw new ServiceDown('The AI Terminal service is not reachable.');
+    throw new ServiceDown('The Melon Chat service is not reachable.');
   }
   if (r.status === 401 && !retried) { token = null; return rawCall(method, path, body, true); }
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error ?? r.statusText), { status: r.status }); }
@@ -248,12 +248,12 @@ export class EventStream {
       if (this.closed) return;
       const down = e instanceof ServiceDown || e instanceof TypeError;
       if (down) { token = null; this.boot = ''; }
-      this.schedule(down ? 'AI Terminal service unreachable' : (e as Error).message);
+      this.schedule(down ? 'Melon Chat service unreachable' : (e as Error).message);
     }
   }
 }
 
-/** Status of the QA API's view of the AI Terminal (works when the service is down). */
+/** Status of the QA API's view of the Melon Chat (works when the service is down). */
 export async function qaSideStatus(): Promise<{ service: { running: boolean }; cli: CliStatus; supervisor: { running: boolean } } | null> {
   try { const r = await fetch('/api/ai-terminal/status'); return r.ok ? r.json() : null; } catch { return null; }
 }

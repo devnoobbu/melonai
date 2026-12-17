@@ -1,5 +1,5 @@
 /**
- * AI Terminal service: a local process, separate from the QA API, that runs Claude Code sessions and streams them to the
+ * Melon Chat service: a local process, separate from the QA API, that runs Claude Code sessions and streams them to the
  * dashboard. Binds to 127.0.0.1 only; browser calls need an allowed Origin and the per-boot token from /handshake.
  * Start it with "npm run ai-terminal" (supervised) — see README.
  */
@@ -219,7 +219,7 @@ async function noticeAction(convId: string | null, noticeId: string, action: str
       if (!SERVICE_NAMES.includes(service)) throw Object.assign(new Error('Unknown service'), { status: 400 });
       const a = await assessRestart(service, { runningSessions: sessions.active().length, requestedBySession: false });
       if (a.decision === 'manual') { resolve('Cannot restart automatically'); return requestRestart(service, '', convId); }
-      resolve(service === 'ai-terminal' ? 'Approved — restarting the AI Terminal service' : 'Approved — restarting');
+      resolve(service === 'ai-terminal' ? 'Approved — restarting the Melon Chat service' : 'Approved — restarting');
       const post = session ? (l: any, t: string, b: string) => session.notice(l, t, b) : (l: any, t: string, b: string) => notify({ level: l, title: t, body: b });
       return doRestart(service, a.label, post, session ? { convId: session.conv.id, viewer: session.viewer, reason: 'restart approved by the user' } : undefined);
     }
@@ -273,7 +273,7 @@ route('POST', '/setup/install', (_r, _u, b) => {
   if (b?.confirm !== true) throw fail(400, 'Installation needs explicit confirmation');
   const plan = installPlan();
   return opView(startOp('install', plan.title, () => spawn(plan.command, plan.args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }), (ok) => {
-    notify(ok ? { level: 'success', title: 'Claude Code installed', body: 'The installer finished. If the status still says "not installed", restart the AI Terminal service so it picks up the new PATH, or set the executable path in Settings.' }
+    notify(ok ? { level: 'success', title: 'Claude Code installed', body: 'The installer finished. If the status still says "not installed", restart the Melon Chat service so it picks up the new PATH, or set the executable path in Settings.' }
       : { level: 'error', title: 'Claude Code installation failed', body: 'See the installer output in Settings. You can install it by hand instead:', steps: plan.manual, commands: [plan.display] });
   }));
 });
@@ -318,7 +318,7 @@ route('POST', '/setup/codex/install', (_r, _u, b) => {
   if (b?.confirm !== true) throw fail(400, 'Installation needs explicit confirmation');
   const plan = codexInstallPlan();
   return opView(startOp('codex-install', plan.title, () => spawnNpm(plan), (ok) => {
-    notify(ok ? { level: 'success', title: 'Codex CLI installed', body: 'The installer finished. If the status still says "not installed", restart the AI Terminal service so it picks up the new PATH, or set the executable path in Settings.' }
+    notify(ok ? { level: 'success', title: 'Codex CLI installed', body: 'The installer finished. If the status still says "not installed", restart the Melon Chat service so it picks up the new PATH, or set the executable path in Settings.' }
       : { level: 'error', title: 'Codex CLI installation failed', body: 'See the installer output in Settings. You can install it by hand instead:', steps: plan.manual, commands: [plan.display] });
   }));
 });
@@ -529,7 +529,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', BASE_URL);
 
   if (url.pathname === '/health') return send(200, { ok: true, bootId: BOOT_ID });
-  if (url.pathname === '/handshake') return originOk ? send(200, { token: TOKEN, bootId: BOOT_ID }) : send(403, { error: 'Open the AI Terminal from the dashboard' });
+  if (url.pathname === '/handshake') return originOk ? send(200, { token: TOKEN, bootId: BOOT_ID }) : send(403, { error: 'Open the Melon Chat from the dashboard' });
   if (req.headers['x-ai-token'] !== TOKEN) return send(401, { error: 'Missing or expired token (the service may have restarted); reconnecting fixes this' });
 
   if (url.pathname === '/events' && req.method === 'GET') {
@@ -609,7 +609,7 @@ for (const meta of store.list()) {
   const c = store.get(meta.id)!;
   let touched = false;
   for (const it of c.items) {
-    if (it.kind === 'tool' && it.status === 'running') { it.status = 'error'; it.result = 'Interrupted: the AI Terminal service restarted before this finished.'; touched = true; }
+    if (it.kind === 'tool' && it.status === 'running') { it.status = 'error'; it.result = 'Interrupted: the Melon Chat service restarted before this finished.'; touched = true; }
     if (it.kind === 'tool' && it.background === 'running') { it.background = 'stopped'; touched = true; }
     if (it.kind === 'permission' && it.status === 'pending') { it.status = 'expired'; touched = true; }
     if (it.kind === 'assistant' && it.streaming) { it.streaming = false; touched = true; }
@@ -620,16 +620,16 @@ for (const meta of store.list()) {
     c.items.push({
       id: newId(), at: new Date().toISOString(), kind: 'notice', resolved: null,
       level: restarted ? 'success' : 'warning',
-      title: restarted ? 'AI Terminal Service Restart Completed' : 'Session interrupted',
+      title: restarted ? 'Melon Chat Service Restart Completed' : 'Session interrupted',
       body: c.auto?.tools === 'autofix'
-        ? 'The AI Terminal service restarted before this review finished. The run\'s review is marked as failed after its time limit; start it again with "Review now" in Run history.'
+        ? 'The Melon Chat service restarted before this review finished. The run\'s review is marked as failed after its time limit; start it again with "Review now" in Run history.'
         : c.auto
-        ? 'The AI Terminal service restarted before this automatic run finished. Run the export again to get a new answer.'
+        ? 'The Melon Chat service restarted before this automatic run finished. Run the export again to get a new answer.'
         : resuming
-        ? 'The AI Terminal service restarted and is running again. Claude continues the task automatically (verifying the change and finishing the summary).'
+        ? 'The Melon Chat service restarted and is running again. Claude continues the task automatically (verifying the change and finishing the summary).'
         : restarted
-          ? 'The AI Terminal service restarted and is running again. The Claude turn that was in progress was interrupted; send a message to continue — Claude Code resumes this conversation from its saved session.'
-          : 'The AI Terminal service stopped while Claude was working, so that turn did not finish. Send a message to continue; the saved Claude session is resumed.',
+          ? 'The Melon Chat service restarted and is running again. The Claude turn that was in progress was interrupted; send a message to continue — Claude Code resumes this conversation from its saved session.'
+          : 'The Melon Chat service stopped while Claude was working, so that turn did not finish. Send a message to continue; the saved Claude session is resumed.',
     });
     store.save(c, true);
   }
@@ -638,19 +638,19 @@ if (marker) try { fs.unlinkSync(RESTART_MARKER); } catch { /* gone */ }
 
 server.listen(SERVICE_PORT, '127.0.0.1', () => {
   writeJson(SERVICE_FILE, { pid: process.pid, port: SERVICE_PORT, startedAt: new Date().toISOString(), supervised: process.env.AI_SUPERVISED === '1' });
-  console.log(`AI Terminal service on ${BASE_URL} (working directory ${workingDir()})`);
-  qaHealth().then((h) => console.log(h.up ? 'QA dashboard API is reachable' : 'QA dashboard API is not running (the AI Terminal works without it)'));
+  console.log(`Melon Chat service on ${BASE_URL} (working directory ${workingDir()})`);
+  qaHealth().then((h) => console.log(h.up ? 'QA dashboard API is reachable' : 'QA dashboard API is not running (the Melon Chat works without it)'));
   // Chats that were waiting for the usage limit to reset keep waiting (or continue now, if it reset in the meantime).
   for (const meta of store.list()) if (meta.autoContinue) sessions.get(store.get(meta.id)!).armContinue?.();
   if (resumeConv) setTimeout(() => {
     try {
       sessions.get(store.get(resumeConv.convId)!).send(
-        '(Automatic message) The AI Terminal service restarted as part of your task and is running again. Continue where you left off: verify the change now works, then finish with your summary.',
+        '(Automatic message) The Melon Chat service restarted as part of your task and is running again. Continue where you left off: verify the change now works, then finish with your summary.',
         resumeConv.viewer);
     } catch (e) { console.error(`Could not continue the conversation after the restart: ${(e as Error).message}`); }
   }, 1500);
 });
-server.on('error', (e) => { console.error(`AI Terminal service cannot listen on ${SERVICE_PORT}: ${(e as Error).message}`); process.exit(1); });
+server.on('error', (e) => { console.error(`Melon Chat service cannot listen on ${SERVICE_PORT}: ${(e as Error).message}`); process.exit(1); });
 
 function shutdown() {
   store.flushAll();

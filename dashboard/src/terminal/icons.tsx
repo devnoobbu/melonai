@@ -1,4 +1,4 @@
-// Small inline stroke icons (Lucide-style) for the AI Terminal, so it needs no icon dependency. They use currentColor.
+// Small inline stroke icons (Lucide-style) for the Melon Chat, so it needs no icon dependency. They use currentColor.
 import { ReactNode } from 'react';
 
 const P: Record<string, ReactNode> = {

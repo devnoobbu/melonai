@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-// Everything the AI Terminal keeps lives in data/ai-terminal (git-ignored), never in the QA database.
+// Everything the Melon Chat keeps lives in data/ai-terminal (git-ignored), never in the QA database.
 // AI_TERMINAL_DATA_DIR moves it elsewhere (the tests use a temporary folder so they never touch real data).
 export const REPO_ROOT = path.resolve(__dirname, '..');
 export const AI_DIR = process.env.AI_TERMINAL_DATA_DIR ? path.resolve(process.env.AI_TERMINAL_DATA_DIR) : path.join(REPO_ROOT, 'data', 'ai-terminal');

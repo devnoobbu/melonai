@@ -9,12 +9,12 @@ import type { RtmExportInfo } from './rtm-exports';
 import * as project from './project';
 
 // Requirements Traceability Matrix (Export results -> RTM). The BA's workbook is the template: the newest
-// "...Traceability Matrix" / "RTM" .xlsx in the AI Terminal's Project knowledge. Only the QA columns (Test Case No.,
+// "...Traceability Matrix" / "RTM" .xlsx in the Melon Chat's Project knowledge. Only the QA columns (Test Case No.,
 // Test Case details, Compliance Level, Remarks) are filled; the BA / SA columns are copied as they are. A row's code
 // (column A) is matched with the cases' Requirement IDs ("SL-005/AC7" counts for SL-005; a Jira key such as PROJ-40
 // counts for its story's BRD code). The workbook is never revised: no rows are added, and codes that match no row are
 // only listed in the dialog. Column K is grouped by Feature, or worded as test scenarios by
-// a background Claude Code run (the dashboard runs it in the AI Terminal and passes the reply here).
+// a background Claude Code run (the dashboard runs it in the Melon Chat and passes the reply here).
 
 type Row = Record<string, any>;
 export class RtmError extends Error {
@@ -56,7 +56,7 @@ interface Template { name: string; uploadedAt: string; file: string }
 
 function findTemplate(): Template {
   const t = newestKnowledgeXlsx(RTM_NAME);
-  if (!t) throw new RtmError('No RTM template found. Upload the Requirements Traceability Matrix (.xlsx) in AI Terminal → Project knowledge.', 404);
+  if (!t) throw new RtmError('No RTM template found. Upload the Requirements Traceability Matrix (.xlsx) in Melon Chat → Project knowledge.', 404);
   if (t.missing) throw new RtmError(`The RTM template "${t.name}" is listed in Project knowledge but its file is missing. Upload it again.`, 404);
   return { name: t.name, uploadedAt: t.uploadedAt, file: t.file };
 }

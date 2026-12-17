@@ -123,7 +123,7 @@ function Editor({ item, category, categories, onSaved, onClose }: {
   );
 }
 
-/** Optional reference data for testing: accounts, environments, input formats. The AI Terminal reads it before inventing data. */
+/** Optional reference data for testing: accounts, environments, input formats. The Melon Chat reads it before inventing data. */
 export default function TestDataPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [items, setItems] = useState<TestDataItem[]>([]);
@@ -150,7 +150,7 @@ export default function TestDataPage() {
   return (
     <>
       <p className="note small">
-        Optional. Keep the accounts, environments and input formats you want the tests to use. The AI Terminal checks this page
+        Optional. Keep the accounts, environments and input formats you want the tests to use. The Melon Chat checks this page
         before it makes up test data, and picks its own for anything that is not here. The automation still signs in with the
         accounts in <span className="mono">.env</span>.
       </p>

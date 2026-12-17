@@ -1,11 +1,11 @@
 /**
- * Process supervisor for the AI Terminal (and optionally the whole platform).
+ * Process supervisor for the Melon Chat (and optionally the whole platform).
  *
- *   npm run ai-terminal   -> supervises the AI Terminal service only (run the QA dashboard as before)
- *   npm run platform      -> supervises the QA API, the dashboard UI (Vite) and the AI Terminal service
+ *   npm run ai-terminal   -> supervises the Melon Chat service only (run the QA dashboard as before)
+ *   npm run platform      -> supervises the QA API, the dashboard UI (Vite) and the Melon Chat service
  *
  * It is deliberately small and is never restarted by Claude: it is the independent process that can restart the others,
- * including the AI Terminal service itself. Control endpoint: 127.0.0.1:AI_SUPERVISOR_PORT, token in data/ai-terminal/runtime.
+ * including the Melon Chat service itself. Control endpoint: 127.0.0.1:AI_SUPERVISOR_PORT, token in data/ai-terminal/runtime.
  */
 import http from 'node:http';
 import net from 'node:net';
@@ -22,7 +22,7 @@ interface Spec { name: string; label: string; args: string[]; cwd: string; port:
 interface Child { spec: Spec; status: Status; proc: ChildProcess | null; pid: number | null; startedAt: string | null; crashes: number[]; manualRestarts: number[]; lastExit: string | null; stopping: boolean }
 
 const SPECS: Record<string, Spec> = {
-  terminal: { name: 'terminal', label: 'AI Terminal service', args: [TSX_CLI, path.join('ai-terminal', 'service.ts')], cwd: REPO_ROOT, port: SERVICE_PORT, health: `http://127.0.0.1:${SERVICE_PORT}/health` },
+  terminal: { name: 'terminal', label: 'Melon Chat service', args: [TSX_CLI, path.join('ai-terminal', 'service.ts')], cwd: REPO_ROOT, port: SERVICE_PORT, health: `http://127.0.0.1:${SERVICE_PORT}/health` },
   // AI_SUPERVISOR_API_ENTRY lets the tests supervise a stand-in API instead of the real one (which opens data/dashboard.db).
   api: { name: 'api', label: 'QA dashboard API', args: [TSX_CLI, process.env.AI_SUPERVISOR_API_ENTRY ?? path.join('server', 'index.ts')], cwd: REPO_ROOT, port: QA_PORT, health: `http://127.0.0.1:${QA_PORT}/api/status` },
   ui: { name: 'ui', label: 'Dashboard UI (Vite dev server)', args: [VITE_BIN], cwd: path.join(REPO_ROOT, 'dashboard'), port: UI_PORT, health: `http://localhost:${UI_PORT}/` },
@@ -159,13 +159,13 @@ async function main() {
     let alive = false;
     try { process.kill(prev.pid, 0); alive = true; } catch { /* not running */ }
     if (alive && await portInUse(prev.port ?? SUPERVISOR_PORT)) {
-      console.log(`The AI Terminal supervisor is already running (pid ${prev.pid}). Stop it first.`);
+      console.log(`The Melon Chat supervisor is already running (pid ${prev.pid}). Stop it first.`);
       process.exit(0);
     }
   }
   server.listen(SUPERVISOR_PORT, '127.0.0.1', () => {
     writeJson(SUPERVISOR_FILE, { pid: process.pid, port: SUPERVISOR_PORT, token, mode: all ? 'platform' : 'ai-terminal', managed: names, startedAt: bootedAt });
-    log('supervisor', `supervisor on 127.0.0.1:${SUPERVISOR_PORT} (${all ? 'QA API + UI + AI Terminal' : 'AI Terminal only'})\n`);
+    log('supervisor', `supervisor on 127.0.0.1:${SUPERVISOR_PORT} (${all ? 'QA API + UI + Melon Chat' : 'Melon Chat only'})\n`);
   });
   server.on('error', (e) => { console.error(`Supervisor cannot listen on ${SUPERVISOR_PORT}: ${e.message}`); process.exit(1); });
   for (const n of names) {
@@ -175,7 +175,7 @@ async function main() {
   await Promise.all([...children.values()].map(start));
   if (all) {
     const ui = children.get('ui');
-    if (ui?.status === 'running') log('supervisor', `Dashboard: http://localhost:${UI_PORT}  (AI Terminal tab)\n`);
+    if (ui?.status === 'running') log('supervisor', `Dashboard: http://localhost:${UI_PORT}  (Melon Chat tab)\n`);
   }
 }
 

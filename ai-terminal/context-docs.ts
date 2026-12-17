@@ -130,7 +130,7 @@ export function contextPrompt(project: string) {
     ? docs.map((d) => `- ${d.name}${d.description ? ` — ${d.description}` : ''}\n    file: ${d.file}${d.text ? `\n    text copy (read this one): ${d.text}` : ''}`).join('\n')
     : '- (none uploaded yet)';
   return `
-Project knowledge (reference documents the user uploaded in the AI Terminal's Project knowledge panel, e.g. the approved BRD):
+Project knowledge (reference documents the user uploaded in the Melon Chat's Project knowledge panel, e.g. the approved BRD):
 - Do NOT read these documents by default or at the start of a task. Open one only when the user asks you to refer to / check / follow a document (by name, or e.g. "the BRD", "the spec", "the requirements"), or when the user's request explicitly depends on what it says.
 - Read only the part you need: use the Read tool (PDFs with the pages parameter, images directly); for Word / Excel / PowerPoint files read the "text copy". Search a large text copy with Grep first.
 - When you use a document, say which one (and the page / section) your answer is based on. If the documents and the app or test case disagree, point it out instead of silently picking one.

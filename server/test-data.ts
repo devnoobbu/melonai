@@ -4,7 +4,7 @@ import { db, onOpen, currentProject } from './db';
 import { projectEnv } from './projects';
 
 // Test data the tester keeps on hand: accounts, environments, input formats, sample values. A loose reference for people
-// and for the AI Terminal (which reads it before it invents data). The automation itself still signs in with .env.
+// and for the Melon Chat (which reads it before it invents data). The automation itself still signs in with .env.
 // Every item is: category + label + value (e.g. a username or URL) + an optional hidden secret (e.g. a password) + notes.
 onOpen(() => {
   db.exec(`CREATE TABLE IF NOT EXISTS test_data (

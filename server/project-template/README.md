@@ -8,6 +8,6 @@ A Melon QA project. Everything in this folder belongs to this project only:
   - `tests/e2e/`, `tests/sanity/`: scenarios built with `tests/e2e/framework` (`runJourney`, stages and checks).
   - `tests/uam/`: access / role cases (UAM-001...).
   - `tests/helpers/blocked.ts`: `blocked(reason)` marks a case Blocked instead of passing it.
-- `data/`: this project's dashboard database, run screenshots, exports and AI Terminal chats. It is git-ignored.
+- `data/`: this project's dashboard database, run screenshots, exports and Melon Chat chats. It is git-ignored.
 
 Run the tests from the dashboard, or from this folder with `npx playwright test`.

@@ -214,7 +214,7 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
   const newChat = () => { setErr(null); setShowRaw(false); setActiveId(null); setConv(null); composerRef.current?.focus(); };
   const newChatRef = useRef(newChat);
   newChatRef.current = newChat;
-  // Ctrl+Enter (Cmd+Enter on a Mac) anywhere in the AI Terminal: new chat.
+  // Ctrl+Enter (Cmd+Enter on a Mac) anywhere in the Melon Chat: new chat.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.isComposing) return;
@@ -412,7 +412,7 @@ export default function AiTerminal({ onOpenSettings }: { onOpenSettings: () => v
               {!hasMessages && (
                 <div className="welcome">
                   <span className="avatar big"><AgentMark engine={engine} size={30} /></span>
-                  <h2>AI Terminal</h2>
+                  <h2>Melon Chat</h2>
                   <p className="muted">{ENGINE_NAME[engine]} works directly in <span className="mono">{root || 'this repository'}</span>. Just say what you want — it works out whether that is the test automation or the dashboard, and asks you when it is not sure. {permHint(perm, engine)}</p>
                   <div className="suggest">{SUGGEST.map((s) => <button key={s} className="btn" onClick={() => composerRef.current?.setText(s)}>{s}</button>)}</div>
                 </div>
@@ -461,7 +461,7 @@ function HistoryRow({ c, active, working, waiting, onOpen, onRename, onDelete }:
   if (confirm) {
     return (
       <div className="hist-row confirm">
-        <span className="small">Delete “{c.title}”? Its messages are removed from the AI Terminal.</span>
+        <span className="small">Delete “{c.title}”? Its messages are removed from the Melon Chat.</span>
         <div className="bug-btns"><button className="btn danger small-btn" onClick={onDelete}>Delete</button><button className="btn small-btn" onClick={() => setConfirm(false)}>Cancel</button></div>
       </div>
     );
@@ -543,20 +543,20 @@ function ServiceOffline({ conn, info, onRetry, onOpenSettings }: { conn: ConnSta
     try { const r = await startServiceFromQa(); setMsg(r.message); setTimeout(onRetry, 2500); } catch (e) { setMsg((e as Error).message); }
     setBusy(false);
   };
-  if (conn !== 'offline') return <div className="ai-offline"><span className="spinner" /> Connecting to the AI Terminal service… <span className="muted small">{info}</span></div>;
+  if (conn !== 'offline') return <div className="ai-offline"><span className="spinner" /> Connecting to the Melon Chat service… <span className="muted small">{info}</span></div>;
   return (
     <div className="ai-offline">
-      <h2>AI Terminal service is not running</h2>
-      <p className="muted">The AI Terminal runs as its own local process ({SERVICE_URL}) so it survives QA app restarts. The rest of the dashboard works without it.</p>
+      <h2>Melon Chat service is not running</h2>
+      <p className="muted">The Melon Chat runs as its own local process ({SERVICE_URL}) so it survives QA app restarts. The rest of the dashboard works without it.</p>
       <div className="bug-btns">
-        <button className="btn primary" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start AI Terminal service'}</button>
+        <button className="btn primary" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start Melon Chat service'}</button>
         <button className="btn" onClick={onRetry}>Retry connecting</button>
         <button className="btn" onClick={onOpenSettings}>Open AI Integration</button>
       </div>
       {msg && <p className="small">{msg}</p>}
       <p className="muted small">Or start it yourself from the project folder:</p>
       <div className="n-cmd"><code>npm run ai-terminal</code><CopyButton text="npm run ai-terminal" label="Copy command" /></div>
-      <p className="muted small">To let the AI Terminal also restart the QA API and UI after code changes, run the whole platform under its supervisor instead:</p>
+      <p className="muted small">To let the Melon Chat also restart the QA API and UI after code changes, run the whole platform under its supervisor instead:</p>
       <div className="n-cmd"><code>npm run platform</code><CopyButton text="npm run platform" label="Copy command" /></div>
       {info && <p className="muted small">Last error: {info}</p>}
     </div>

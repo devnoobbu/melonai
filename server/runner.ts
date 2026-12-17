@@ -20,7 +20,7 @@ export const artifactsDir = () => path.join(dataDir(), 'artifacts');
 // One run at a time across all projects (one browser on this laptop); each project only sees its own run as active.
 let current: { project: string; runId: number; child: ChildProcess | null; cancelled: boolean; timer?: NodeJS.Timeout } | null = null;
 export const activeRunId = () => (current && current.project === currentProject() ? current.runId : null);
-/** The run in progress in any project (the AI Terminal's restart and auto-fix checks look at every project). */
+/** The run in progress in any project (the Melon Chat's restart and auto-fix checks look at every project). */
 export const runningRun = () => (current ? { project: current.project, runId: current.runId } : null);
 const busy = () => {
   if (!current) return;

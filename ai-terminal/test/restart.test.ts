@@ -25,7 +25,7 @@ const supStatus = async (t: TestEnv) => {
   });
 };
 
-describe('supervised platform (stand-in QA API + AI Terminal service)', () => {
+describe('supervised platform (stand-in QA API + Melon Chat service)', () => {
   let t: TestEnv;
   let sup: ChildProcess & { logs: string[] };
   let convId: string;
@@ -116,13 +116,13 @@ describe('supervised platform (stand-in QA API + AI Terminal service)', () => {
     assert.match(r.body.message, /refusing to restart it again/);
   });
 
-  test('an AI Terminal restart not requested by a conversation still needs approval', async () => {
+  test('a Melon Chat restart not requested by a conversation still needs approval', async () => {
     const r = await internal(t, { service: 'ai-terminal', reason: 'ai-terminal/session.ts changed' });
     assert.equal(r.body.outcome, 'approval-requested', JSON.stringify(r.body));
     assert.match(r.body.message, /ends any Claude turn in progress/);
   });
 
-  test('a conversation restarting the AI Terminal for its own task needs no approval and continues by itself', async () => {
+  test('a conversation restarting the Melon Chat for its own task needs no approval and continues by itself', async () => {
     const oldBoot = (await request(t, 'GET', '/health', undefined, { noAuth: true })).body.bootId;
     const supPid = (await supStatus(t)).pid;
     const before = (await notices()).length;
@@ -141,7 +141,7 @@ describe('supervised platform (stand-in QA API + AI Terminal service)', () => {
     assert.ok(!fresh.some((i: any) => i.level === 'approval'), 'no approval card');
     assert.ok(fresh.some((i: any) => /Restart Completed/.test(i.title) && /continues the task automatically/.test(i.body)), 'completion notice');
     await waitUntil(async () => (await api(t, 'GET', `/conversations/${convId}`)).items
-      .some((i: any) => i.kind === 'user' && /^\(Automatic message\) The AI Terminal service restarted/.test(i.text)), 15000, 'the conversation continues by itself');
+      .some((i: any) => i.kind === 'user' && /^\(Automatic message\) The Melon Chat service restarted/.test(i.text)), 15000, 'the conversation continues by itself');
     assert.equal((await supStatus(t)).pid, supPid, 'the supervisor itself was not restarted');
     assert.ok(await qaStatus(t.qaPort), 'QA API untouched by the terminal restart');
   });

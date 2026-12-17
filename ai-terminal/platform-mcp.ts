@@ -1,6 +1,6 @@
 /**
- * MCP server (stdio, JSON-RPC 2.0) started by Claude Code for each AI Terminal session. It gives Claude three tools that
- * talk to the AI Terminal service: platform_status, restart_service and notify_user. The service, not this script, decides
+ * MCP server (stdio, JSON-RPC 2.0) started by Claude Code for each Melon Chat session. It gives Claude three tools that
+ * talk to the Melon Chat service: platform_status, restart_service and notify_user. The service, not this script, decides
  * whether a restart may happen, so Claude cannot restart anything the restart controller would not allow.
  */
 import readline from 'node:readline';
@@ -12,7 +12,7 @@ const CONV = process.env.AI_CONVERSATION_ID ?? '';
 const TOOLS = [
   {
     name: 'platform_status',
-    description: 'Shows the live runtime of the QA platform: which processes run (QA API, dashboard UI, AI Terminal service), whether the supervisor manages them (so they can be restarted from here), how each one reloads changes, whether an automation run is active and how many Claude sessions are working.',
+    description: 'Shows the live runtime of the QA platform: which processes run (QA API, dashboard UI, Melon Chat service), whether the supervisor manages them (so they can be restarted from here), how each one reloads changes, whether an automation run is active and how many Claude sessions are working.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -29,7 +29,7 @@ const TOOLS = [
   },
   {
     name: 'notify_user',
-    description: 'Shows a notification in the AI Terminal that stays until the user dismisses it. Use it when the user must act (manual restart, login, missing dependency) or for important warnings. Give exact steps and commands taken from the real project configuration.',
+    description: 'Shows a notification in the Melon Chat that stays until the user dismisses it. Use it when the user must act (manual restart, login, missing dependency) or for important warnings. Give exact steps and commands taken from the real project configuration.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -50,7 +50,7 @@ async function call(path: string, body: unknown) {
     signal: AbortSignal.timeout(120_000),
   });
   const j: any = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error ?? `AI Terminal service answered ${r.status}`);
+  if (!r.ok) throw new Error(j.error ?? `Melon Chat service answered ${r.status}`);
   return j;
 }
 
@@ -64,7 +64,7 @@ async function runTool(name: string, args: any): Promise<{ text: string; isError
     if (name === 'notify_user') { await call('/internal/notify', args ?? {}); return { text: 'Notification shown to the user.' }; }
     return { text: `Unknown tool ${name}`, isError: true };
   } catch (e) {
-    return { text: `Platform tool failed: ${(e as Error).message}. The AI Terminal service may be restarting; do not retry in a loop.`, isError: true };
+    return { text: `Platform tool failed: ${(e as Error).message}. The Melon Chat service may be restarting; do not retry in a loop.`, isError: true };
   }
 }
 

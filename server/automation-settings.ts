@@ -10,7 +10,7 @@ export interface AutomationSettings {
   maxMinutes: number;         // time limit of one review session
   maxAttempts: number;        // fix attempts per case
   rerunAfterFix: boolean;     // rerun the run's failed cases once fixes were made
-  model: string;              // Claude model for the review; empty = the AI Terminal default
+  model: string;              // Claude model for the review; empty = the Melon Chat default
 }
 
 const KEY = 'automation_settings';

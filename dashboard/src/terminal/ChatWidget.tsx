@@ -10,8 +10,8 @@ import { Composer, ComposerHandle } from './Composer';
 import { hasItem, PAGE, updateItem, useConversation } from './useConversation';
 import './terminal.css';
 
-// Floating shortcut to the AI Terminal on every other tab: the same conversation (shared active chat and draft), in a
-// mini panel. Collapsed by default; when the user opens the AI Terminal tab it flies into the full chat and goes away.
+// Floating shortcut to the Melon Chat on every other tab: the same conversation (shared active chat and draft), in a
+// mini panel. Collapsed by default; when the user opens the Melon Chat tab it flies into the full chat and goes away.
 
 // Per project: each project remembers its own open chat and widget state.
 // Looked up on every read and write: the key follows the project in the side menu.
@@ -20,7 +20,7 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(projectKey
 const ABSORB_MS = 480;
 const GENIE_MS = 560, SIDE_PTS = 16;
 // The icon falls asleep (public/sleeping-melon.gif) when the AI has not been used for this long: no chat open, nothing
-// running, and the user has not opened the widget or the AI Terminal tab (counted from page load).
+// running, and the user has not opened the widget or the Melon Chat tab (counted from page load).
 const SLEEP_MS = 60_000;
 
 // The icon can be dragged anywhere; its spot is kept as the distance from the nearest left/right and top/bottom edge,
@@ -121,7 +121,7 @@ export default function ChatWidget({ hidden, onExpand, onOpenSettings }: { hidde
     }
   }, [setActiveId, setConv, pushDelta]);
 
-  // Open: the live event stream (like the AI Terminal tab). Collapsed: a light status poll for the running ring, so the
+  // Open: the live event stream (like the Melon Chat tab). Collapsed: a light status poll for the running ring, so the
   // page is not holding a stream open on every tab.
   const live = open && phase === 'shown';
   useEffect(() => {
@@ -141,7 +141,7 @@ export default function ChatWidget({ hidden, onExpand, onOpenSettings }: { hidde
   useEffect(() => { if (open && conn === 'online') loadConv(activeId); }, [open, activeId, conn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (open) requestAnimationFrame(() => inputRef.current?.focus()); }, [open]);
 
-  // Leaving / entering the AI Terminal tab.
+  // Leaving / entering the Melon Chat tab.
   useEffect(() => {
     if (!hidden) {
       if (phase === 'shown') return;
@@ -201,7 +201,7 @@ export default function ChatWidget({ hidden, onExpand, onOpenSettings }: { hidde
   }, [open]);
 
 
-  // ---- sleep when the AI is left alone: any use (open widget, AI Terminal tab, a running chat) restarts the countdown ----
+  // ---- sleep when the AI is left alone: any use (open widget, Melon Chat tab, a running chat) restarts the countdown ----
   const [asleep, setAsleep] = useState(false);
   const working = Object.values(sessions).some((s) => s.status !== 'idle');
   useEffect(() => {
@@ -228,7 +228,7 @@ export default function ChatWidget({ hidden, onExpand, onOpenSettings }: { hidde
   if (phase === 'gone') return null;
 
   const act = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); } catch (e) { setErr((e as Error).message); } };
-  // A new chat uses the engine and model last picked in the AI Terminal tab (shared via localStorage).
+  // A new chat uses the engine and model last picked in the Melon Chat tab (shared via localStorage).
   const engine: Engine = conv ? (conv.engine ?? 'claude') : (read<Engine | null>('ai.newEngine', null) ?? config?.defaultEngine ?? 'claude');
   const agent = engine === 'codex' ? 'Codex' : 'Claude';
   const model = conv ? conv.model : engine === 'codex' ? (read<string | null>('ai.newModel.codex', null) ?? config?.codexDefaultModel ?? '') : (read<string | null>('ai.newModel', null) ?? config?.defaultModel ?? '');
@@ -293,14 +293,14 @@ export default function ChatWidget({ hidden, onExpand, onOpenSettings }: { hidde
             <span className={`aiw-status s-${status}`}>{busy && <span className="spinner" />}{conn === 'online' ? <StatusText status={status} engine={engine} label={statusLabel(status, engine)} /> : `Service ${conn}`}</span>
           </div>
           <button className="icon ghost" title="New chat" onClick={newChat}><Icon name="plus" size={15} /></button>
-          <button className="icon ghost" title="Open in the AI Terminal" onClick={onExpand}><Icon name="panel" size={15} /></button>
+          <button className="icon ghost" title="Open in the Melon Chat" onClick={onExpand}><Icon name="panel" size={15} /></button>
           <button className="icon ghost" title="Minimize (Esc)" onClick={minimize}><Icon name="chevDown" size={16} /></button>
         </div>
         {err && <div className="error-bar" onClick={() => setErr(null)}>{err}</div>}
         {conn === 'offline' ? (
           <div className="aiw-empty">
-            <p className="muted">The AI Terminal service is not running.</p>
-            <button className="btn" onClick={onExpand}>Open the AI Terminal</button>
+            <p className="muted">The Melon Chat service is not running.</p>
+            <button className="btn" onClick={onExpand}>Open the Melon Chat</button>
           </div>
         ) : (
           <ChatList key={conv?.id ?? 'new'} items={conv?.items ?? []} ctx={rowCtx} className="aiw-msgs" threshold={100} onNearTop={older.expanded && !older.error ? loadOlder : undefined}
@@ -308,7 +308,7 @@ export default function ChatWidget({ hidden, onExpand, onOpenSettings }: { hidde
               {(!conv || (!conv.items.length && !conv.olderCount)) && (
                 <div className="aiw-empty">
                   <span className="avatar big"><AgentMark engine={engine} size={26} /></span>
-                  <p className="muted small">Ask for a change from any tab — tests or dashboard. This is the same chat as the AI Terminal.</p>
+                  <p className="muted small">Ask for a change from any tab — tests or dashboard. This is the same chat as the Melon Chat.</p>
                 </div>
               )}
               {conv && <OlderBar count={conv.olderCount ?? 0} {...older} canCollapse={older.expanded && conv.items.length > PAGE} onShow={expand} onRetry={loadOlder} onCollapse={collapse} />}
@@ -361,7 +361,7 @@ function genieFrames(W: number, H: number, fx: number, fy: number): Keyframe[] {
   ];
 }
 
-/** Where the widget lands in the AI Terminal: its chat column (or message box for the icon). The terminal usually is
+/** Where the widget lands in the Melon Chat: its chat column (or message box for the icon). The terminal usually is
  *  still connecting at this moment, so otherwise predict the column from the tab bar and the remembered side panes. */
 function absorbTarget(icon: boolean) {
   const el = document.querySelector(icon ? '.ai-term .composer-box' : '.ai-term .chat');

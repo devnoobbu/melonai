@@ -6,13 +6,13 @@ import { ai, ServiceDown } from './terminal/client';
 /**
  * Export results → Test Scenario: pick group(s), Generate (from the user stories of their cases), review / edit the lines,
  * then export the team's Test Scenario workbook. Every generated set is kept in the TS Archive (right, collapsible).
- * With "Written by Claude Code" on, a background Claude Code run (kept read-only in AI Terminal → History) writes the
+ * With "Written by Claude Code" on, a background Claude Code run (kept read-only in Melon Chat → History) writes the
  * scenarios; off, the plain draft is made (one scenario per acceptance criterion).
  */
 const CLAUDE_TIMEOUT_MS = 10 * 60_000; // a whole sprint can be 150+ scenarios
 const POLL_MS = 2000;
 
-/** Runs the prompt in the AI Terminal and waits for Claude's reply. Throws with a readable reason. */
+/** Runs the prompt in the Melon Chat and waits for Claude's reply. Throws with a readable reason. */
 async function claudeScenarios(groupIds: number[], onRun: (id: string) => void): Promise<{ id: string; text: string }> {
   const p = await api.scenarioPrompt(groupIds);
   const { id } = await ai.autoRun({
@@ -100,7 +100,7 @@ export default function TestScenarios({ groups, onClose }: { groups: CaseGroup[]
         const r = await claudeScenarios(ids, setRunId);
         wording = r.text; run = r.id;
       } catch (e) {
-        throw e instanceof ServiceDown ? new Error('The AI Terminal service is not running, so Claude Code cannot write the scenarios. Start it, or untick "Written by Claude Code" for the plain draft.') : e;
+        throw e instanceof ServiceDown ? new Error('The Melon Chat service is not running, so Claude Code cannot write the scenarios. Start it, or untick "Written by Claude Code" for the plain draft.') : e;
       }
     }
     let s: ScenarioSet;
@@ -173,14 +173,14 @@ export default function TestScenarios({ groups, onClose }: { groups: CaseGroup[]
                 <label className="rtm-check">
                   <input type="checkbox" checked={useClaude} onChange={(e) => setUseClaude(e.target.checked)} disabled={!!busy} />
                   <span><b>Written by Claude Code</b><br />
-                    <span className="muted small">Claude writes the scenarios from each user story. Runs in the background (a few minutes for a whole sprint) and is kept read-only in AI Terminal → History. Off: a plain draft, one scenario per acceptance criterion.</span></span>
+                    <span className="muted small">Claude writes the scenarios from each user story. Runs in the background (a few minutes for a whole sprint) and is kept read-only in Melon Chat → History. Off: a plain draft, one scenario per acceptance criterion.</span></span>
                 </label>
                 <div className="editor-btns">
                   <button className="btn primary" disabled={!ids.length || !!busy} onClick={generate}>
                     {busy === 'generate' ? <><span className="ts-spin" /> {useClaude ? `Claude is writing the scenarios… ${elapsed}s` : 'Generating…'}</> : '✨ Generate test scenarios'}
                   </button>
                 </div>
-                {busy === 'generate' && useClaude && <p className="muted small">Running in the background{runId ? ' as an Auto chat in AI Terminal → History' : ''}. Keep this panel open until the scenarios appear.</p>}
+                {busy === 'generate' && useClaude && <p className="muted small">Running in the background{runId ? ' as an Auto chat in Melon Chat → History' : ''}. Keep this panel open until the scenarios appear.</p>}
               </div>
             ) : (
               <>

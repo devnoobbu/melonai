@@ -5,9 +5,9 @@ import { usePersisted } from './usePersisted';
 import { ai, ServiceDown } from './terminal/client';
 
 /**
- * Export results → RTM: the BA's Requirements Traceability Matrix (newest one in AI Terminal → Project knowledge)
+ * Export results → RTM: the BA's Requirements Traceability Matrix (newest one in Melon Chat → Project knowledge)
  * with the QA columns filled from the test cases' Requirement IDs and latest results. With "Scenario wording by Claude
- * Code" on, a background Claude Code run (kept read-only in the AI Terminal history) groups each requirement's cases
+ * Code" on, a background Claude Code run (kept read-only in the Melon Chat history) groups each requirement's cases
  * into test scenarios for column K; if it fails or takes too long, the plain Feature lines are used instead.
  */
 const WORDING_TIMEOUT_MS = 3 * 60_000;
@@ -25,7 +25,7 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Runs the wording in the AI Terminal and waits for Claude's reply. Throws with a readable reason. */
+/** Runs the wording in the Melon Chat and waits for Claude's reply. Throws with a readable reason. */
 async function claudeWording(plan: RtmPlan, onRun: (id: string) => void): Promise<{ id: string; text: string }> {
   const { id } = await ai.autoRun({
     kind: 'rtm-wording', label: 'RTM', title: `RTM wording – ${day(new Date().toISOString())}`,
@@ -94,7 +94,7 @@ export default function RtmDialog({ onClose }: { onClose: () => void }) {
         const r = await claudeWording(plan, setRunId);
         wording = r.text; run = r.id;
       } catch (e) {
-        problem = e instanceof ServiceDown ? 'the AI Terminal service is not running' : (e as Error).message;
+        problem = e instanceof ServiceDown ? 'the Melon Chat service is not running' : (e as Error).message;
         run = (e as { runId?: string }).runId ?? null;
       }
     }
@@ -130,7 +130,7 @@ export default function RtmDialog({ onClose }: { onClose: () => void }) {
           <>
             <h4>Template</h4>
             <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · {plural(plan.rows, 'requirement row')}</span></p>
-            <p className="muted small">The newest RTM in AI Terminal → Project knowledge. Upload a newer one there when the BA updates it.</p>
+            <p className="muted small">The newest RTM in Melon Chat → Project knowledge. Upload a newer one there when the BA updates it.</p>
 
             <h4>What will be filled</h4>
             <ul className="rtm-facts small">
@@ -144,7 +144,7 @@ export default function RtmDialog({ onClose }: { onClose: () => void }) {
             <label className="rtm-check">
               <input type="checkbox" checked={useClaude} onChange={(e) => setUseClaude(e.target.checked)} disabled={busy} />
               <span><b>Scenario wording by Claude Code</b><br />
-                <span className="muted small">Groups each requirement's cases into test scenarios for Test Case details. Runs in the background (about a minute) and is kept read-only in AI Terminal → History. Off: one line per Feature.</span></span>
+                <span className="muted small">Groups each requirement's cases into test scenarios for Test Case details. Runs in the background (about a minute) and is kept read-only in Melon Chat → History. Off: one line per Feature.</span></span>
             </label>
 
             <h4>File name</h4>
@@ -159,7 +159,7 @@ export default function RtmDialog({ onClose }: { onClose: () => void }) {
               </button>
               <button className="btn" onClick={onClose}>{phase === 'done' ? 'Close' : 'Cancel'}</button>
             </div>
-            {phase === 'wording' && <p className="muted small">Running in the background{runId ? ' as an Auto chat in AI Terminal → History' : ''}. You can close this panel; the file downloads when it is ready.</p>}
+            {phase === 'wording' && <p className="muted small">Running in the background{runId ? ' as an Auto chat in Melon Chat → History' : ''}. You can close this panel; the file downloads when it is ready.</p>}
             {result && (
               <div className="rtm-result small">
                 <p><b>Downloaded {result.file}</b></p>

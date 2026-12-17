@@ -1,4 +1,4 @@
-// The Melon QA project the dashboard is showing. Every request to the QA API (/api, /artifacts) and to the AI Terminal
+// The Melon QA project the dashboard is showing. Every request to the QA API (/api, /artifacts) and to the Melon Chat
 // service names it (header x-melon-project), so each project has its own test cases, runs, chats and settings. The
 // project is chosen in the side menu (ProjectShell.tsx) and remembered per browser.
 
@@ -20,7 +20,7 @@ export const withProject = (url: string) => (current ? `${url}${url.includes('?'
 /** localStorage key of a remembered UI value (filters, drafts...) of the current project. */
 export const projectKey = (key: string) => `melon:${current || '-'}:${key}`;
 
-/** Adds the project header to every request for the QA API, its screenshots and the AI Terminal service. */
+/** Adds the project header to every request for the QA API, its screenshots and the Melon Chat service. */
 export function installProjectFetch(serviceUrl: string) {
   const original = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {

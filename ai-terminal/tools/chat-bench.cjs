@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Performance benchmark for the AI Terminal chat (dashboard/src/terminal). Opens the dashboard in headless Chromium with the
- * AI Terminal service FAKED inside the page (fetch is overridden for the service URL; the event stream is pushed from the
+ * Performance benchmark for the Melon Chat chat (dashboard/src/terminal). Opens the dashboard in headless Chromium with the
+ * Melon Chat service FAKED inside the page (fetch is overridden for the service URL; the event stream is pushed from the
  * test), so it can load synthetic conversations of any size without touching data/ai-terminal or any real chat.
  *
  *   node ai-terminal/tools/chat-bench.cjs --url http://localhost:5173 --sizes 50,100,500,1000,5000,10000 --label after

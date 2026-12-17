@@ -61,7 +61,7 @@ export const nextCaseId = () => {
   return `TC-${String((r.n ?? 0) + 1).padStart(3, '0')}`; // a new project starts at TC-001
 };
 
-/** Add a test case written in the dashboard (or by the AI Terminal). */
+/** Add a test case written in the dashboard (or by the Melon Chat). */
 export function createCase(fields: unknown, reason: unknown, wantedId?: unknown) {
   const f = clean(fields);
   if (!f.name?.trim()) throw new CaseError(400, 'Test case name is required');

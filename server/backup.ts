@@ -219,7 +219,7 @@ const RESTORE = `Melon QA dashboard backup
 This zip has the same layout as the project's folder (projects\\<project> in the Melon QA folder).
 
 To restore:
-1. Stop the dashboard (QA API, AI Terminal and supervisor) so nothing writes to data/ while you copy.
+1. Stop the dashboard (QA API, Melon Chat and supervisor) so nothing writes to data/ while you copy.
 2. Keep a copy of the current data folder first (e.g. rename data to data-before-restore).
 3. Unzip this file and copy its "data" folder into the project's folder, replacing the files it contains.
 4. Start the dashboard again and check Test cases, Run history and Bug & blocked history.

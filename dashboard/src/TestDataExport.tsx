@@ -3,7 +3,7 @@ import { api, TestDataPlan, TestDataRow } from './api';
 import { usePersisted } from './usePersisted';
 
 /**
- * Export results → Test Data: the team's Test Data Document (newest one in AI Terminal → Project knowledge) filled from the
+ * Export results → Test Data: the team's Test Data Document (newest one in Melon Chat → Project knowledge) filled from the
  * Test data tab. One row per item (passwords are never exported); Responsibility, Period Needed, Resetting Needs and
  * Archive or Dispose are defaults per category that can be edited here before the download.
  */
@@ -60,7 +60,7 @@ export default function TestDataExport({ onClose }: { onClose: () => void }) {
 
         {plan && <>
           <h4>Template</h4>
-          <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · newest in AI Terminal → Project knowledge</span></p>
+          <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · newest in Melon Chat → Project knowledge</span></p>
 
           <h4>Categories</h4>
           <div className="export-groups">

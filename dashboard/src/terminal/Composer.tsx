@@ -1,5 +1,5 @@
 // The message box with its own state: typing re-renders only this component, never the message list. The draft is
-// kept in localStorage (shared by the AI Terminal tab and the floating chat), written shortly after typing stops.
+// kept in localStorage (shared by the Melon Chat tab and the floating chat), written shortly after typing stops.
 import { projectKey } from '../project';
 import { forwardRef, memo, ReactNode, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ImageRef } from './client';

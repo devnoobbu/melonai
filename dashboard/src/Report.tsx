@@ -54,7 +54,7 @@ export default function ReportPage({ refreshKey }: { refreshKey: string }) {
   return (
     <div className="report">
       <h2>QA Updates by user story</h2>
-      <p className="muted small">Pick the requirements (user stories) to report on. It lists the counts, the bugs and the blockers from the latest results (your corrections included). With Shorten with AI on, the AI only groups similar bugs and blockers into one line each; the counts and every TC id still come from the data.</p>
+      <p className="muted small">Pick the requirements (user stories) to report on. It lists the counts, the bugs and the blockers from the latest results (your corrections included).</p>
 
       <div className="filters">
         <label className="small">From <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>

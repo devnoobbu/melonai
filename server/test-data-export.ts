@@ -4,7 +4,7 @@ import { listTestData } from './test-data';
 import { newestKnowledgeXlsx } from './knowledge';
 import * as project from './project';
 
-// Test Data Document (Export results -> Test Data). The team's "Test Data Document" .xlsx (newest in AI Terminal -> Project
+// Test Data Document (Export results -> Test Data). The team's "Test Data Document" .xlsx (newest in Melon Chat -> Project
 // knowledge) is the template: one row per item of the dashboard's Test data tab (Unique ID, Description, Responsibility,
 // Period Needed, Resetting Needs, Archive or Dispose). The columns the tab does not keep get a default per category that the
 // dialog can edit. Passwords are never exported: only the item's name, value and notes.
@@ -39,7 +39,7 @@ const day = () => new Date().toISOString().slice(0, 10);
 
 function template() {
   const t = newestKnowledgeXlsx(TEMPLATE_NAME);
-  if (!t) throw new TestDataExportError('No test data template found. Upload the Test Data Document (.xlsx) in AI Terminal → Project knowledge.', 404);
+  if (!t) throw new TestDataExportError('No test data template found. Upload the Test Data Document (.xlsx) in Melon Chat → Project knowledge.', 404);
   if (t.missing) throw new TestDataExportError(`The test data template "${t.name}" is listed in Project knowledge but its file is missing. Upload it again.`, 404);
   return t;
 }

@@ -118,7 +118,7 @@ export function normaliseCodexModels(raw: unknown): ModelInfo[] {
 }
 
 /** Codex identifies this client in its logs; the version is informative only. */
-export const CLIENT_INFO = { name: 'qa_ai_terminal', title: 'QA Dashboard AI Terminal', version: '1.0.0' };
+export const CLIENT_INFO = { name: 'qa_ai_terminal', title: 'QA Dashboard Melon Chat', version: '1.0.0' };
 
 export function discoverCodexModels(force = false): Promise<ModelInfo[]> {
   if (!force && modelCache && Date.now() - modelCache.at < 10 * 60_000) return Promise.resolve(modelCache.models);
@@ -162,7 +162,7 @@ export function codexInstallPlan(): CommandPlan {
     description: 'Installs the official OpenAI Codex CLI from the public npm registry (npm install -g @openai/codex). It installs for your user account; no administrator rights are needed with a default Node.js setup.',
     command: npmCmd(), args: ['install', '-g', '@openai/codex'],
     display: 'npm install -g @openai/codex',
-    manual: ['Open a terminal', 'Run: npm install -g @openai/codex', 'Open a new terminal and run: codex --version', 'Restart the AI Terminal service so it sees the new PATH (or set the executable path in Settings).'],
+    manual: ['Open a terminal', 'Run: npm install -g @openai/codex', 'Open a new terminal and run: codex --version', 'Restart the Melon Chat service so it sees the new PATH (or set the executable path in Settings).'],
   };
 }
 

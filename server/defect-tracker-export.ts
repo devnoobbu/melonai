@@ -6,7 +6,7 @@ import { db, NOT_TRASHED } from './db';
 import { sheetPathOf, stylesOf } from './export';
 import * as project from './project';
 
-// Defect Tracker (Export results -> Defect Tracker). The team's "Defect Tracker Template" .xlsx (newest in AI Terminal ->
+// Defect Tracker (Export results -> Defect Tracker). The team's "Defect Tracker Template" .xlsx (newest in Melon Chat ->
 // Project knowledge) is the template; its "Defect Tracker" sheet gets one row per Bug ticket of the Jira board, cancelled
 // tickets left out. A bug belongs to the first sprint it was on (the sprint it was reported in), so a bug carried over from
 // Sprint 3 into Sprint 4 is listed under Sprint 3 only. The tickets follow the tester's format (Bug Description, Test
@@ -53,7 +53,7 @@ const DEFAULT_PRIORITY: Record<string, string> = { Highest: 'P1', High: 'P1', Me
 
 function template() {
   const t = newestKnowledgeXlsx(TEMPLATE_NAME);
-  if (!t) throw new DefectTrackerError('No defect tracker template found. Upload the Defect Tracker Template (.xlsx) in AI Terminal → Project knowledge.', 404);
+  if (!t) throw new DefectTrackerError('No defect tracker template found. Upload the Defect Tracker Template (.xlsx) in Melon Chat → Project knowledge.', 404);
   if (t.missing) throw new DefectTrackerError(`The defect tracker template "${t.name}" is listed in Project knowledge but its file is missing. Upload it again.`, 404);
   return t;
 }

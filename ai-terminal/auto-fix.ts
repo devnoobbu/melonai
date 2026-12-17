@@ -132,7 +132,7 @@ export function startAutoReviewWatcher(sessions: SessionManager, emit: (type: st
     const denied = items.filter((i) => i.kind === 'permission' && i.status === 'rejected').map((i: any) => ({
       tool: i.toolName, detail: `${i.input?.command ?? i.input?.file_path ?? ''} — ${i.reason}`.trim(),
     }));
-    const error = startError ?? (timedOut ? `Stopped at the time limit; the report has what was found until then.` : !result ? 'Claude Code stopped before it finished.' : !result.ok ? (result.text ?? 'Claude Code reported an error') : !report ? 'The reply had no readable report (json block); see the AI Terminal conversation.' : null);
+    const error = startError ?? (timedOut ? `Stopped at the time limit; the report has what was found until then.` : !result ? 'Claude Code stopped before it finished.' : !result.ok ? (result.text ?? 'Claude Code reported an error') : !report ? 'The reply had no readable report (json block); see the Melon Chat conversation.' : null);
     const ok = !!report && !startError;
     const body = { ok, summary: report?.summary ?? (reply?.text ?? '').slice(0, 4000), cases: report?.cases ?? [], changedFiles: files, diff, denied, costUsd: conv.costUsd, error };
     active = null;

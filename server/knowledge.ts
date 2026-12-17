@@ -4,9 +4,9 @@ import path from 'node:path';
 import { currentProject } from './db';
 import { projectDataDir } from './projects';
 
-// The documents uploaded in AI Terminal → Project knowledge (the team's templates live there), per project.
+// The documents uploaded in Melon Chat → Project knowledge (the team's templates live there), per project.
 const REPO_ROOT = path.resolve(__dirname, '..');
-/** The current project's AI Terminal folder (its chats and Project knowledge). */
+/** The current project's Melon Chat folder (its chats and Project knowledge). */
 export const aiDir = () => path.join(projectDataDir(currentProject()), 'ai-terminal');
 
 export interface KnowledgeFile { name: string; uploadedAt: string; file: string; missing: boolean }

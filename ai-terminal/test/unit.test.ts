@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { FAKE_CLAUDE } from './helpers';
 
-// Point the AI Terminal at a temporary data folder BEFORE its modules load.
+// Point the Melon Chat at a temporary data folder BEFORE its modules load.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-terminal-unit-'));
 process.env.AI_TERMINAL_DATA_DIR = dir;
 

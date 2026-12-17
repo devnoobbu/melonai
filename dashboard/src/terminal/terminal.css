@@ -1,4 +1,4 @@
-/* AI Terminal + Claude Code Setup Manager. Built on the dashboard's tokens (styles.css), so the theme follows the app. */
+/* Melon Chat + Claude Code Setup Manager. Built on the dashboard's tokens (styles.css), so the theme follows the app. */
 :root { --claude: #7f341b; --claude-neon: #ff6a2b; --claude-bg: #3a2119; --code-bg: #08080a; --tok-k: #c69cff; --tok-s: #8fe3b0; --tok-c: #6f6e69; --tok-n: #e8c46a; --add-bg: #15301d; --del-bg: #43191a; }
 
 /* Side panes stay mounted; hiding one shrinks its column to 0 so it slides out (the 12px gap lives inside the pane). */
@@ -447,7 +447,7 @@ kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1p
 .pick:hover .pick-chev { color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .hist-row, .recent-row, .kn-row, .fnode, .op-row, .tool-head, .ctx-head, .ctx-toggle, .seg button, .send-btn, .q-opt, .kn-main, .icon.ghost { transition: none; } }
 
-/* ---- floating AI chat (ChatWidget): a shortcut to the AI Terminal on every other tab ---- */
+/* ---- floating AI chat (ChatWidget): a shortcut to the Melon Chat on every other tab ---- */
 /* the icon and the panel are placed by ChatWidget (left/top): the icon where the user dragged it, the panel beside it */
 .aiw { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
 .aiw > * { pointer-events: auto; }
@@ -467,7 +467,7 @@ kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1p
 /* waiting for your approval: a ❓ on the melon with a soft pulsing red glow */
 .aiw-fab.attn::after { content: '❓'; position: absolute; z-index: 1; top: -8px; right: -8px; font-size: 21px; line-height: 1; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; pointer-events: none; filter: drop-shadow(0 0 2px rgba(255, 70, 70, .9)) drop-shadow(0 0 5px rgba(255, 70, 70, .55)); animation: aiw-attn 1.4s ease-in-out infinite; }
 @keyframes aiw-attn { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 70, 70, .9)) drop-shadow(0 0 4px rgba(255, 70, 70, .45)); } 50% { filter: drop-shadow(0 0 4px rgba(255, 70, 70, 1)) drop-shadow(0 0 10px rgba(255, 70, 70, .8)); } }
-/* coming back from the AI Terminal tab: a soft fade with a slight rise, no bounce */
+/* coming back from the Melon Chat tab: a soft fade with a slight rise, no bounce */
 @keyframes aiw-fade-in { from { opacity: 0; transform: translateY(10px) scale(.92); } }
 
 .aiw-panel { position: fixed; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); overflow: hidden;

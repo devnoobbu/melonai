@@ -60,10 +60,10 @@ export default function AutoReviewPanel({ runId, runStatus, onChanged }: { runId
       </div>
       {err && <p className="small fail-text">{err}</p>}
       {!r && <p className="muted small">Not reviewed. Turn on auto-review in Settings → Automation, or start one here.</p>}
-      {r?.status === 'queued' && <p className="muted small">Waiting to start (the AI Terminal picks it up within ~20 s, once no run is active).</p>}
-      {r?.status === 'running' && <p className="muted small">Claude Code is reviewing since {fmt(r.started_at)}. Follow it live in the AI Terminal: “{r.autofix ? 'Auto-fix' : 'Auto-review'} – run #{runId}”.</p>}
+      {r?.status === 'queued' && <p className="muted small">Waiting to start (the Melon Chat picks it up within ~20 s, once no run is active).</p>}
+      {r?.status === 'running' && <p className="muted small">Claude Code is reviewing since {fmt(r.started_at)}. Follow it live in the Melon Chat: “{r.autofix ? 'Auto-fix' : 'Auto-review'} – run #{runId}”.</p>}
       {r && (r.status === 'done' || r.status === 'failed') && <>
-        <p className="muted small">Finished {fmt(r.finished_at)}{r.cost_usd ? ` · $${r.cost_usd.toFixed(2)}` : ''} · full session in the AI Terminal history (“{r.autofix ? 'Auto-fix' : 'Auto-review'} – run #{runId}”).</p>
+        <p className="muted small">Finished {fmt(r.finished_at)}{r.cost_usd ? ` · $${r.cost_usd.toFixed(2)}` : ''} · full session in the Melon Chat history (“{r.autofix ? 'Auto-fix' : 'Auto-review'} – run #{runId}”).</p>
         {r.error && <pre className="blocked-note">{r.error}</pre>}
         {r.summary && <p className="pre small">{r.summary}</p>}
         {r.rerun && <p className="note small">{r.rerun}</p>}

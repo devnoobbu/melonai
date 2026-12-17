@@ -7,7 +7,7 @@ import { cleanTrail, sprintLabeller, trailOf, trailText } from './sprints';
 // scope and notes. There is one story per Jira ticket, keyed by the ticket (PROJ-40); brd_code holds the code in the ticket's
 // title. Test cases link to a story (and to single criteria) through their Requirement IDs, e.g. "PROJ-40/AC3" or an older
 // code of the story ("SL-007/AC3").
-// Reference material only: the AI Terminal looks a story up when asked (ai-terminal/tools/user-story.cjs).
+// Reference material only: the Melon Chat looks a story up when asked (ai-terminal/tools/user-story.cjs).
 
 type Row = Record<string, any>;
 export const STORY_STATUSES = ['Draft', 'Confirmed', 'Changed', 'Dropped'] as const;

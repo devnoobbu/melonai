@@ -4,7 +4,7 @@ import { activeRunId, rerunRun } from './runner';
 import { recordNote } from './history';
 
 // Auto-review of failed runs (Settings → Automation). The QA API keeps the settings and one record per reviewed run; the
-// AI Terminal service asks for the next run to review, runs a locked-down Claude session on it and posts the report back.
+// Melon Chat service asks for the next run to review, runs a locked-down Claude session on it and posts the report back.
 onOpen(() => {
   db.exec(`
   CREATE TABLE IF NOT EXISTS auto_reviews (
@@ -12,7 +12,7 @@ onOpen(() => {
     status TEXT NOT NULL,              -- queued | running | done | failed
     autofix INTEGER NOT NULL DEFAULT 0,
     requested_at TEXT NOT NULL, started_at TEXT, finished_at TEXT,
-    conv_id TEXT,                      -- AI Terminal conversation with the full session
+    conv_id TEXT,                      -- Melon Chat conversation with the full session
     summary TEXT NOT NULL DEFAULT '',
     cases TEXT NOT NULL DEFAULT '[]',  -- JSON [{ id, verdict, reason, evidence, fix, verified, suggestion }]
     changed_files TEXT NOT NULL DEFAULT '[]',
@@ -57,12 +57,12 @@ const failedCases = (runId: number) => db.prepare(`
   WHERE r.run_id = ? AND r.status IN ('Failed','Not Run') AND ${NOT_TRASHED('r.test_case_id')}
   ORDER BY CAST(SUBSTR(r.test_case_id, 4) AS INTEGER)`).all(runId) as Row[];
 
-/** For the AI Terminal: the next run to review, or null. Never while a run or another review is going on. */
+/** For the Melon Chat: the next run to review, or null. Never while a run or another review is going on. */
 export function nextReview() {
   const s = automationSettings();
-  // A review whose AI Terminal session never reported back (service restarted, crash) is closed after its time limit.
+  // A review whose Melon Chat session never reported back (service restarted, crash) is closed after its time limit.
   const stale = new Date(Date.now() - (s.maxMinutes + 15) * 60_000).toISOString();
-  db.prepare(`UPDATE auto_reviews SET status='failed', finished_at=?, error='The review session did not report back in time (the AI Terminal may have restarted).' WHERE status='running' AND started_at < ?`)
+  db.prepare(`UPDATE auto_reviews SET status='failed', finished_at=?, error='The review session did not report back in time (the Melon Chat may have restarted).' WHERE status='running' AND started_at < ?`)
     .run(new Date().toISOString(), stale);
   if (activeRunId() !== null) return null;
   if (db.prepare(`SELECT 1 FROM auto_reviews WHERE status = 'running'`).get()) return null;
@@ -99,7 +99,7 @@ export function startReview(runId: number, convId: string, autofix: boolean) {
 
 const str = (v: unknown, max: number) => String(v ?? '').slice(0, max);
 
-/** The AI Terminal's report. Every verdict also lands in the case history; fixes trigger a rerun of the run when allowed. */
+/** The Melon Chat's report. Every verdict also lands in the case history; fixes trigger a rerun of the run when allowed. */
 export function finishReview(runId: number, b: any) {
   const cur = getReview(runId);
   if (!cur || cur.status !== 'running') throw new AutoReviewError('This review is not running', 409);

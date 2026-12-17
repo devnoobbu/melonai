@@ -15,7 +15,7 @@ import {
 } from './test-report-store';
 import * as project from './project';
 
-// Test Execution Report (Export results -> Test Report). The team's "Test Report Template" .xlsx (newest in AI Terminal ->
+// Test Execution Report (Export results -> Test Report). The team's "Test Report Template" .xlsx (newest in Melon Chat ->
 // Project knowledge) is the template: the project information and the Executive Summary come from the dialog, the rest is
 // counted from the dashboard (the cases in the chosen groups, or all of them) with their latest result:
 //   Test Execution Summary  one row per Jira ticket (its story title; module when a case has none; the column header
@@ -510,7 +510,7 @@ function snapshotOf(f: Facts, body: ReportInput): Snapshot {
 
 function template() {
   const t = newestKnowledgeXlsx(TEMPLATE_NAME);
-  if (!t) throw new ReportError('No test report template found. Upload the Test Report Template (.xlsx) in AI Terminal → Project knowledge.', 404);
+  if (!t) throw new ReportError('No test report template found. Upload the Test Report Template (.xlsx) in Melon Chat → Project knowledge.', 404);
   if (t.missing) throw new ReportError(`The test report template "${t.name}" is listed in Project knowledge but its file is missing. Upload it again.`, 404);
   return t;
 }

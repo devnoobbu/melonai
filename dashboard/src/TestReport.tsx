@@ -5,10 +5,10 @@ import { ai, ServiceDown } from './terminal/client';
 import TestReportHistory, { Changes, at, day, download, save } from './TestReportHistory';
 
 /**
- * Export results → Test Report: the team's Test Report Template (newest one in AI Terminal → Project knowledge) filled
+ * Export results → Test Report: the team's Test Report Template (newest one in Melon Chat → Project knowledge) filled
  * from the dashboard. The counts, rates and the defect list (bugs linked to Jira only) come from the cases of the chosen groups (none = all) and
  * their latest result; the project information, Executive Summary and Bottlenecks are filled in here (drafts from the
- * same data, editable, or worded by a background Claude Code run kept read-only in AI Terminal → History).
+ * same data, editable, or worded by a background Claude Code run kept read-only in Melon Chat → History).
  * Daily reports: a report covers the time since the last locked one. "Generate & lock" saves today's report (one per
  * date) and starts the next period; the History tab holds the locked reports.
  */
@@ -105,7 +105,7 @@ export default function TestReport({ groups, onClose }: { groups: CaseGroup[]; o
       setNote('Drafted by Claude Code: check the wording before you download.');
       await ai.autoRunNote(id, { level: 'success', title: 'Applied to the Test Report dialog', body: `Executive Summary${d.bottlenecks.length ? ` and ${plural(d.bottlenecks.length, 'bottleneck row')}` : ''} filled in for review.` }).catch(() => {});
     } catch (e) {
-      const msg = e instanceof ServiceDown ? 'the AI Terminal service is not running' : (e as Error).message;
+      const msg = e instanceof ServiceDown ? 'the Melon Chat service is not running' : (e as Error).message;
       setNote(`Claude draft not used: ${msg}. The drafts from the data are kept.`);
       if (run) await ai.autoRunNote(run, { level: 'warning', title: 'Not applied', body: msg }).catch(() => {});
     } finally { setPhase('idle'); }
@@ -157,7 +157,7 @@ export default function TestReport({ groups, onClose }: { groups: CaseGroup[]; o
               : <><b>Report for {day(plan.reportDate)}</b> · covers {plan.previous ? <>since the last report ({day(plan.previous.reportDate)}, locked {at(plan.previous.lockedAt)})</> : 'everything since the start of testing (first report)'} up to now.</>}
           </div>
           <h4>Template</h4>
-          <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · newest in AI Terminal → Project knowledge</span></p>
+          <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · newest in Melon Chat → Project knowledge</span></p>
         </>}
 
         <h4>Groups</h4>
@@ -213,7 +213,7 @@ export default function TestReport({ groups, onClose }: { groups: CaseGroup[]; o
 
         <div className="report-head"><h4>Executive Summary</h4>
           <span className="report-actions">
-            <button className="btn" onClick={draftWithClaude} disabled={busy || !plan} title="Words the Executive Summary and Bottlenecks from the facts above; runs in the background (about a minute) and is kept in AI Terminal → History">
+            <button className="btn" onClick={draftWithClaude} disabled={busy || !plan} title="Words the Executive Summary and Bottlenecks from the facts above; runs in the background (about a minute) and is kept in Melon Chat → History">
               {phase === 'drafting' ? <><span className="ts-spin" /> Claude is writing… {elapsed}s</> : '✨ Draft with Claude Code'}
             </button>
             <button className="btn" onClick={resetDrafts} disabled={busy || !plan}>Reset to data draft</button>

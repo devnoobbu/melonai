@@ -27,7 +27,7 @@ const PLATFORM_TOOLS = ['mcp__platform__platform_status', 'mcp__platform__notify
 const READ_ONLY_CHECKS = ['node ai-terminal/tools/check-ui.cjs:*', 'node ai-terminal/tools/test-case.cjs show:*', 'npx tsc --noEmit:*', 'npm run dashboard:build', 'npm --prefix dashboard run build:*'];
 const PRE_APPROVED = ['Bash', 'PowerShell'].flatMap((shell) => READ_ONLY_CHECKS.map((c) => `${shell}(${c})`));
 // The QA database and its backups are never edited through the file tools, whatever the permission mode.
-// The QA databases and AI Terminal data: the platform's data/ and every project's data/.
+// The QA databases and Melon Chat data: the platform's data/ and every project's data/.
 const DENY_RULES = ['Edit(./data/**)', 'Write(./data/**)', 'MultiEdit(./data/**)', 'Edit(./projects/*/data/**)', 'Write(./projects/*/data/**)', 'MultiEdit(./projects/*/data/**)'];
 const SILENCE_WARN_MS = 10 * 60_000;
 // Usage limit: continue this long after the reset time, or this long from now when the CLI did not say when it resets.
@@ -509,7 +509,7 @@ export class ClaudeSession {
     const reset = limitResetTime(text, this.limitEvent, now);
     const at = new Date(reset ? reset + LIMIT_GRACE_MS : now + LIMIT_UNKNOWN_RESET_MS);
     const n = this.notice('warning', 'Usage limit reached: continuing automatically',
-      `${text}\n\nThis chat continues by itself at ${at.toLocaleString()}${reset ? ', just after the limit resets' : ' (Claude Code did not say when the limit resets, so it tries then)'}. The dashboard can be closed, but the AI Terminal service must keep running; if the laptop is asleep, it continues when it wakes up.`,
+      `${text}\n\nThis chat continues by itself at ${at.toLocaleString()}${reset ? ', just after the limit resets' : ' (Claude Code did not say when the limit resets, so it tries then)'}. The dashboard can be closed, but the Melon Chat service must keep running; if the laptop is asleep, it continues when it wakes up.`,
       { actions: [{ label: 'Continue now', action: 'continue-now' }, { label: 'Do not continue', action: 'cancel-continue' }] });
     this.conv.autoContinue = { at: at.toISOString(), noticeId: n.id, viewer: this.lastViewer, attempts: this.limitAttempts };
     store.save(this.conv, true);
@@ -672,7 +672,7 @@ export class ClaudeSession {
     this.pending.delete(requestId);
     let response: any;
     if (decision === 'deny') {
-      response = { behavior: 'deny', message: opts.message?.trim() || 'The user rejected this action in the AI Terminal.' };
+      response = { behavior: 'deny', message: opts.message?.trim() || 'The user rejected this action in the Melon Chat.' };
     } else {
       const updatedInput = opts.answers ? { ...p.input, answers: opts.answers } : p.input;
       response = { behavior: 'allow', updatedInput };

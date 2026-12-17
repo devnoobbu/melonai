@@ -560,3 +560,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .project-ai-page { max-width: 860px; padding: 24px; }
 .project-ai-page h1 { margin: 0 0 12px; color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .project-nav { transition: none; } }
+
+/* Bugs & Blocked tab: one heading per half */
+.pane-title { margin: 8px 0 10px; font-size: 18px; }
+.pane-title + * { margin-top: 0; }
+* + .pane-title { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); }

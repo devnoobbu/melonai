@@ -3,7 +3,7 @@ import { api, DefectMap, DefectTrackerPlan } from './api';
 import { usePersisted } from './usePersisted';
 
 /**
- * Export results → Defect Tracker: the team's Defect Tracker Template (newest one in AI Terminal → Project knowledge) filled
+ * Export results → Defect Tracker: the team's Defect Tracker Template (newest one in Melon Chat → Project knowledge) filled
  * with the Bug tickets of the Jira board, cancelled tickets left out. Pick the sprints (none = all); a bug is listed under
  * the sprint it was reported in. Jira has its own statuses and no severity, so they are mapped to the template's lists here.
  */
@@ -69,7 +69,7 @@ export default function DefectTrackerExport({ onClose }: { onClose: () => void }
 
         {plan && <>
           <h4>Template</h4>
-          <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · newest in AI Terminal → Project knowledge</span></p>
+          <p className="small"><b>{plan.template.name}</b> <span className="muted">· uploaded {day(plan.template.uploadedAt)} · newest in Melon Chat → Project knowledge</span></p>
 
           <h4>Sprints</h4>
           <div className="export-groups">

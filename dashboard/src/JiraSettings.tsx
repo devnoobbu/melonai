@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, JiraBoard, JiraSettings, JiraSettingsInput } from './api';
 
-/** Settings → Jira connection: site, login and board for the read-only "Jira board" panel of the AI Terminal. */
+/** Settings → Jira connection: site, login and board for the read-only "Jira board" panel of the Melon Chat. */
 export default function JiraSettingsPanel() {
   const [s, setS] = useState<JiraSettings | null>(null);
   const [f, setF] = useState({ url: '', email: '', token: '', jql: '', acField: '', boardId: '' });
@@ -31,7 +31,7 @@ export default function JiraSettingsPanel() {
   return (
     <div className="settings">
       <p className="muted">
-        Read-only link to one Jira board. The AI Terminal's <b>Jira board</b> panel lists its issues and imports a story (with its acceptance criteria) into
+        Read-only link to one Jira board. The Melon Chat's <b>Jira board</b> panel lists its issues and imports a story (with its acceptance criteria) into
         User stories. Nothing is ever written to Jira. Values are stored in the <code>.env</code> file (<code>JIRA_BASE_URL</code>, <code>JIRA_EMAIL</code>,{' '}
         <code>JIRA_API_TOKEN</code>, <code>JIRA_BOARD_ID</code>…).
       </p>

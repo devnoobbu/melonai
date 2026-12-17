@@ -50,13 +50,13 @@ export default function CodexSetup() {
     try { const c = await ai.saveConfig(patch); setCfg(c); setMsg({ ok: true, text: 'Saved.' }); if (patch.codexPath !== undefined) load(true); } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
   };
 
-  if (down) return <div className="settings setup-mgr"><p className="muted">The AI Terminal service is not running; start it from the Claude Code Setup Manager above, then <button className="linkish" onClick={() => load(true)}>re-check</button>.</p></div>;
+  if (down) return <div className="settings setup-mgr"><p className="muted">The Melon Chat service is not running; start it from the Claude Code Setup Manager above, then <button className="linkish" onClick={() => load(true)}>re-check</button>.</p></div>;
   if (!cli) return <div className="settings setup-mgr"><p className="muted">{loading ? 'Checking…' : ''}</p></div>;
 
   const ready = cli.installed && cli.launches;
   return (
     <div className="settings setup-mgr">
-      <p className="muted">Codex chats in the AI Terminal drive the official OpenAI Codex CLI installed on this machine, signed in with your ChatGPT account (or the API key Codex keeps itself). No key is stored here. Pick the engine per chat with the picker next to the model.</p>
+      <p className="muted">Codex chats in the Melon Chat drive the official OpenAI Codex CLI installed on this machine, signed in with your ChatGPT account (or the API key Codex keeps itself). No key is stored here. Pick the engine per chat with the picker next to the model.</p>
 
       <div className="bug-field">
         <div className="field-label">Installation</div>

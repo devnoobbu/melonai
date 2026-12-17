@@ -27,7 +27,7 @@ const toml = (v: unknown): string => {
 };
 
 /**
- * The AI Terminal's permission modes in Codex terms (config.toml keys, stable across Codex versions):
+ * The Melon Chat's permission modes in Codex terms (config.toml keys, stable across Codex versions):
  * default -> asks before edits and every command that is not known to be read-only; acceptEdits / auto -> edits and
  * commands inside the workspace sandbox run, Codex asks before anything outside it; plan -> read-only sandbox.
  */
@@ -154,7 +154,7 @@ export class CodexSession {
       o.push(
         ['developer_instructions', systemPrompt(c.mode, 'codex', c.project) + plan],
         ['approval_policy', p.approval], ['sandbox_mode', p.sandbox],
-        // The QA API and the AI Terminal are on localhost; the project's helpers need to reach them. Temp holds scratch files.
+        // The QA API and the Melon Chat are on localhost; the project's helpers need to reach them. Temp holds scratch files.
         ['sandbox_workspace_write.network_access', true], ['sandbox_workspace_write.writable_roots', [TEMP_DIR]],
         // Without a Windows sandbox Codex silently downgrades workspace-write to read-only. "unelevated" needs no admin
         // rights and adds no system accounts or firewall rules (unlike "elevated").
@@ -404,7 +404,7 @@ export class CodexSession {
     const v2 = m.method === 'item/commandExecution/requestApproval' || m.method === 'item/fileChange/requestApproval';
     const legacy = m.method === 'execCommandApproval' || m.method === 'applyPatchApproval';
     if (!v2 && !legacy) {
-      this.write({ id: m.id, error: { code: -32601, message: `The AI Terminal does not support "${m.method}"` } });
+      this.write({ id: m.id, error: { code: -32601, message: `The Melon Chat does not support "${m.method}"` } });
       return;
     }
     const isCmd = m.method === 'item/commandExecution/requestApproval' || m.method === 'execCommandApproval';

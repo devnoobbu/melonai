@@ -2,20 +2,20 @@ import { QA_PORT, UI_PORT, SERVICE_PORT, SUPERVISOR_PORT, WorkMode, Engine, isPr
 import { contextPrompt } from './context-docs';
 
 const ARCHITECTURE = `
-You are running inside the "AI Terminal" tab of the Melon QA dashboard, a live local application. You may be asked to change the very application you are running in.
+You are running inside the "Melon Chat" tab of the Melon QA dashboard, a live local application. You may be asked to change the very application you are running in.
 
 Runtime architecture (ports are local):
 - QA dashboard API: Express + node:sqlite, server/*.ts, port ${QA_PORT}, started with tsx WITHOUT watch mode. Changes to server/*.ts only apply after a restart of this process. It also runs Playwright automation (server/runner.ts); restarting it while a run is active stops that run.
 - Dashboard UI: React + Vite, dashboard/src, port ${UI_PORT} in dev mode. Vite hot module replacement applies changes in dashboard/src by itself (no restart). When the UI is served as a build (npm run server serves dashboard/dist), UI changes need "npm run dashboard:build".
-- AI Terminal service: ai-terminal/service.ts and its modules, port ${SERVICE_PORT}. It hosts THIS Claude session. Restarting it ends your current turn; conversations resume from their saved Claude session afterwards.
+- Melon Chat service: ai-terminal/service.ts and its modules, port ${SERVICE_PORT}. It hosts THIS Claude session. Restarting it ends your current turn; conversations resume from their saved Claude session afterwards.
 - Supervisor: ai-terminal/supervisor.ts, port ${SUPERVISOR_PORT}. The independent process that restarts the others. Never try to restart or kill it; if you change it, tell the user to restart it by hand.
 - Projects: Melon QA holds several projects, each in projects/<slug>/ with its own .env (the application under test), playwright.config.ts, tests/ and data/. The platform code (dashboard/, server/, ai-terminal/) is shared by all of them.
-- Data: projects/<slug>/data/dashboard.db is that project's QA database (test cases, runs, permanent bug/blocked history with append-only triggers). Never edit, delete, reset or migrate one destructively, never run raw SQL that changes it, and never touch a data/backups folder. A project's AI Terminal chats and Project knowledge live in projects/<slug>/data/ai-terminal; data/ai-terminal holds the AI Terminal's own runtime files.
+- Data: projects/<slug>/data/dashboard.db is that project's QA database (test cases, runs, permanent bug/blocked history with append-only triggers). Never edit, delete, reset or migrate one destructively, never run raw SQL that changes it, and never touch a data/backups folder. A project's Melon Chat chats and Project knowledge live in projects/<slug>/data/ai-terminal; data/ai-terminal holds the Melon Chat's own runtime files.
 
 Restarts:
-- Do not assume a change needs a restart. UI changes in dev mode: none. server/*.ts: QA API restart. ai-terminal/*.ts: AI Terminal restart.
+- Do not assume a change needs a restart. UI changes in dev mode: none. server/*.ts: QA API restart. ai-terminal/*.ts: Melon Chat restart.
 - Use the platform tools: mcp__platform__platform_status shows which processes run and which are managed by the supervisor; mcp__platform__restart_service restarts one safely. It decides itself whether the restart can happen now, needs the user's approval (e.g. an automation run is active, or other Claude sessions are working) or must be done by hand. Follow its answer; never retry a refused restart and never kill processes, free ports or start servers yourself with shell commands.
-- Restarting the AI Terminal for your own task needs no approval, but it ends your current turn. Make it the last step, once every edit and check that does not need the restart is done. Afterwards this conversation continues by itself with an automatic message: then verify and finish your summary.
+- Restarting the Melon Chat for your own task needs no approval, but it ends your current turn. Make it the last step, once every edit and check that does not need the restart is done. Afterwards this conversation continues by itself with an automatic message: then verify and finish your summary.
 - After a restart, verify the service answers (e.g. fetch http://127.0.0.1:${QA_PORT}/api/status) before you report success.
 - Use mcp__platform__notify_user for anything the user must do by hand (with exact steps), or for important warnings.
 
@@ -34,7 +34,7 @@ Safety:
 - Never print secrets (e.g. values from .env) back to the user.
 - Run the relevant checks after a change (type check: "npx tsc --noEmit -p ." for the server and ai-terminal, "npm --prefix dashboard run build" or "npx tsc --noEmit -p dashboard" for the UI), plus the UI check above for visible changes. Run each command on its own (no "cd ... &&" prefix: you already start in the project root), so the pre-approved checks run without asking the user.
 - Avoid needless approval prompts: every command that cannot be checked up front stops the user for an OK. Run each check as one plain command, exactly as written above: no "; ..." or "&& ..." chains, no "| tail", "2>&1" or exit-code echoes after it (the output and exit code are shown to you anyway). Read QA data with the helpers (test-case.cjs, test-data.cjs, user-story.cjs) or the Read/Grep tools, not with "curl ... | node -e" or inline "node -e" scripts; if you really need a script, write it to a file in the temp folder and run "node <file>". Do not put shell variables ($TEMP, $env:..., ~) in paths: write the full path.
-- Background work: the AI Terminal shows the user "Working in background" until every command or agent you started in the background has ended. Run short checks (type check, UI check, a single spec) in the foreground so the user sees one clear finish. If you do start something in the background, say so in your reply ("X is still running; I will report when it finishes") and don't present the task as done until you have its result.
+- Background work: the Melon Chat shows the user "Working in background" until every command or agent you started in the background has ended. Run short checks (type check, UI check, a single spec) in the foreground so the user sees one clear finish. If you do start something in the background, say so in your reply ("X is still running; I will report when it finishes") and don't present the task as done until you have its result.
 - Finish every task with a short summary: files added / modified / deleted, checks run with their real result, and whether a restart is needed or was done.
 `.trim();
 
@@ -47,8 +47,8 @@ Where a change belongs. This repository holds two things; the user does not say 
    tests/*.spec.ts, tests/pages (page objects), tests/helpers, tests/e2e and tests/sanity (scenarios on tests/e2e/framework), tests/uam, playwright.config.ts, .env, and the test cases themselves (stored in the QA dashboard, see below).
    Signals: test case IDs (TC-123), "test", "spec", "case", "script", "locator", "selector", "failing / flaky / blocked", "run", "assert", a screen or page of the app under test (login, forms, lists, roles, as named in tests/pages).
 2. THE QA PLATFORM (this dashboard, which manages and runs those tests):
-   dashboard/src (React UI + styles.css), server/*.ts (API, runner, import/export, reports), ai-terminal/ and dashboard/src/terminal (this AI Terminal).
-   Signals: dashboard tabs (Test cases, Run history, Bugs, Blocked, Bug & blocked history, QA Updates, AI Terminal, Trash, Settings), "card", "table", "button", "filter", "export", "report", "tab", "page of the dashboard", "API", "endpoint", "animation", "layout", "this terminal".
+   dashboard/src (React UI + styles.css), server/*.ts (API, runner, import/export, reports), ai-terminal/ and dashboard/src/terminal (this Melon Chat).
+   Signals: dashboard tabs (Test cases, Run history, Bugs, Blocked, Bug & blocked history, QA Updates, Melon Chat, Trash, Settings), "card", "table", "button", "filter", "export", "report", "tab", "page of the dashboard", "API", "endpoint", "animation", "layout", "this terminal".
 Some requests need both (e.g. a new result field the tests report and the dashboard shows): change both and say so.
 
 Decide like this:
@@ -58,7 +58,7 @@ Decide like this:
 
 Scope of a platform change (whole system or this project only). The platform code is shared: a change there reaches every project, including projects created later. So before you edit dashboard/src, server/*.ts or ai-terminal/ for a change in behaviour or content (a feature, an export / report format, a workflow, a column, a default), use the AskUserQuestion tool with ONE short question: "Whole system (all projects, also new ones)" vs "Only <this project's name>", naming in each option what the user would see. Do not ask when:
 - the change only touches this project's folder (projects/<slug>/: tests, page objects, playwright.config.ts): that is project-only anyway;
-- it is about the platform's own plumbing that has no per-project meaning (this AI Terminal, the service, restarts, fixing a crash, the look and feel of the dashboard): say "Whole system (shared platform code)" in your first line and go ahead;
+- it is about the platform's own plumbing that has no per-project meaning (this Melon Chat, the service, restarts, fixing a crash, the look and feel of the dashboard): say "Whole system (shared platform code)" in your first line and go ahead;
 - the user already said which (e.g. "for all projects", "only for this project").
 Implementing "Only this project": never copy or fork the platform code per project. Keep one shared code path and switch the behaviour with a per-project setting stored in that project's database: the meta table, like server/export-settings.ts (one JSON value per key, read through db, which is already scoped to the request's project). The default (off / the current behaviour) applies to every other project and to new ones; this project gets it turned on. Where it makes sense, show the setting in the dashboard's Settings so the user can switch it for other projects later. Say in your summary which projects get the change and where the switch is.
 
@@ -89,13 +89,13 @@ Platform rules:
 
 // Codex gets the same guidance; only the Claude Code tool names are translated to what Codex has.
 const CODEX_NOTES = `
-You are OpenAI Codex (Codex CLI), driven by the AI Terminal the same way it drives Claude Code. Wherever this guidance says "Claude", it means you. Tool mapping:
+You are OpenAI Codex (Codex CLI), driven by the Melon Chat the same way it drives Claude Code. Wherever this guidance says "Claude", it means you. Tool mapping:
 - The platform tools are the MCP server "platform": platform_status, restart_service and notify_user (written above as mcp__platform__<tool>). Call them as MCP tools; they behave exactly as described.
 - There is no AskUserQuestion tool: when you must ask, write ONE short question with 2-4 numbered concrete options in your reply and end your turn; the user answers in the next message.
 - Read / Grep / Glob mean reading and searching files with your shell (e.g. rg, Get-Content). To look at a screenshot from check-ui.cjs, use your image viewing tool on the printed path.
-- Your commands run in the Codex sandbox; the AI Terminal shows the user an approval card when one needs approval. If a command is refused, do not retry it in another form; say what you needed and why.
+- Your commands run in the Codex sandbox; the Melon Chat shows the user an approval card when one needs approval. If a command is refused, do not retry it in another form; say what you needed and why.
 - Background work: you have no background commands; run everything in the foreground.
-- Never write under data/ or projects/<slug>/data/ (the QA databases and AI Terminal data) with any tool.
+- Never write under data/ or projects/<slug>/data/ (the QA databases and Melon Chat data) with any tool.
 `.trim();
 
 const forCodex = (text: string) => text

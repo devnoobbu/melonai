@@ -50,8 +50,8 @@ export default function AutomationSettingsPanel() {
           <input type="checkbox" checked={s.autoReview} onChange={(e) => save({ autoReview: e.target.checked })} /> Review failed cases after each run
         </label>
         <p className="muted small">
-          After a run with failures, Claude Code (AI Terminal) checks each failed case and labels it: app bug, automation issue, environment or unsure.
-          The report appears in Run history; the session is kept in the AI Terminal history. Nothing is filed as a bug by itself: a failed case is already listed under Bugs.
+          After a run with failures, Claude Code (Melon Chat) checks each failed case and labels it: app bug, automation issue, environment or unsure.
+          The report appears in Run history; the session is kept in the Melon Chat history. Nothing is filed as a bug by itself: a failed case is already listed under Bugs.
         </p>
         <label className="check">
           <input type="checkbox" checked={s.autoFix} onChange={(e) => save({ autoFix: e.target.checked })} /> Let it fix automation issues

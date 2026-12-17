@@ -166,7 +166,7 @@ const toScenarios = (s: StoryInput, list: Row[]): Omit<Scenario, 'id'>[] => list
   preconditions: text(x?.preconditions), expected: text(x?.expected),
 })).filter((x) => x.title || x.description);
 
-/** The prompt for the background Claude Code run (done by the dashboard through the AI Terminal). */
+/** The prompt for the background Claude Code run (done by the dashboard through the Melon Chat). */
 export function scenarioPrompt(body: Row) {
   const { stories } = chosenStories(body);
   const text = [

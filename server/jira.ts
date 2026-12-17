@@ -1,6 +1,6 @@
 import { envValue, readEnvFile, setEnv, writeEnvFile } from './env';
 
-// Read-only Jira connection: the Settings page stores the site, login and board in .env, the AI Terminal's "Jira board"
+// Read-only Jira connection: the Settings page stores the site, login and board in .env, the Melon Chat's "Jira board"
 // panel lists the board's issues and imports one into User stories. Only GET requests are made; nothing is written to Jira.
 // Jira Cloud signs in with email + API token (Basic), Jira Server / Data Center with a personal access token (Bearer).
 

@@ -380,7 +380,7 @@ export default function UserStoriesPage({ refreshKey, onOpenCase }: { refreshKey
       <p className="note small">
         Write down the user stories you test against: the story, its acceptance criteria and what is in or out of scope.
         Each Jira ticket has its own story. Test cases link to it through their Requirement IDs (<span className="mono">PROJ-40</span> or <span className="mono">PROJ-40/AC3</span>); older codes such as <span className="mono">SL-007/AC3</span> still work.
-        The AI Terminal does not read these on every message. Ask it when you need it, e.g. <i>"check PROJ-40 against its test cases"</i> or <i>"write test cases for PROJ-173"</i>.
+        The Melon Chat does not read these on every message. Ask it when you need it, e.g. <i>"check PROJ-40 against its test cases"</i> or <i>"write test cases for PROJ-173"</i>.
       </p>
       <div className="filters">
         <input placeholder="Search user stories…" value={q} onChange={(e) => setQ(e.target.value)} />

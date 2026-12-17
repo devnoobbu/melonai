@@ -459,7 +459,7 @@ app.delete('/api/test-cases/:id/result', (req, res) => {
   res.json({ ok: true });
 });
 
-// AI Terminal (separate process): read-only status for the Settings page, and a loopback-only "start it" button.
+// Melon Chat (separate process): read-only status for the Settings page, and a loopback-only "start it" button.
 app.get('/api/ai-terminal/status', async (_req, res) => res.json(await aiTerminalStatus()));
 app.post('/api/ai-terminal/start', async (req, res) => {
   const ip = req.socket.remoteAddress ?? '';
@@ -511,7 +511,7 @@ app.get('/api/runs/:id', (req, res) => {
   res.json({ ...run, log: String(run.log).slice(-20000), results });
 });
 
-// activeRunId = this project's run; running = the run of any project (one at a time), for the AI Terminal's checks.
+// activeRunId = this project's run; running = the run of any project (one at a time), for the Melon Chat's checks.
 app.get('/api/status', (_req, res) => res.json({ activeRunId: hasProject() ? activeRunId() : null, running: runningRun() }));
 
 // body: { ids?: string[], module?: string, headed?: boolean }; no ids/module = every automated case
@@ -658,7 +658,7 @@ app.get('/api/backup/file/:name', (req, res) => {
 });
 startBackupScheduler();
 
-// Auto-review of a run: the report (or null), "Review now" (body: { autofix?: boolean }), and the AI Terminal's side of it
+// Auto-review of a run: the report (or null), "Review now" (body: { autofix?: boolean }), and the Melon Chat's side of it
 // (next = the run to review or null, start, finish = the report). See server/auto-review.ts.
 const reviewRoute = (fn: (req: express.Request) => unknown) => (req: express.Request, res: express.Response) => {
   try { res.json(fn(req)); } catch (e) { res.status(e instanceof AutoReviewError ? e.status : 500).json({ error: (e as Error).message }); }

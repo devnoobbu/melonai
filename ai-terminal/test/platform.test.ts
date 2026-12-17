@@ -9,7 +9,7 @@ import { spawn, ChildProcess } from 'node:child_process';
 import { ROOT, TSX, freePort, killTree, waitUntil } from './helpers';
 
 // The real QA API, run from a temporary copy of the code with no projects of its own: the test makes one there, so the real
-// projects (and their databases) are never opened by the test server. The AI Terminal service is deliberately NOT running.
+// projects (and their databases) are never opened by the test server. The Melon Chat service is deliberately NOT running.
 
 let dir: string;
 let port: number;
@@ -69,14 +69,14 @@ test('existing QA endpoints answer as before', async () => {
   assert.equal(cases.status, 200);
   assert.ok(Array.isArray(cases.body) && cases.body.length > 0, 'test cases load');
   assert.ok('last_status' in cases.body[0] && 'automated' in cases.body[0] && 'locked' in cases.body[0]);
-  for (const p of ['/api/runs', '/api/status', '/api/bugs', '/api/issues', '/api/trash', '/api/stories', '/api/settings/ai']) {
+  for (const p of ['/api/runs', '/api/status', '/api/bugs', '/api/issues', '/api/trash', '/api/stories', '/api/settings/export']) {
     assert.equal((await get(p)).status, 200, p);
   }
   const run = (await get('/api/runs')).body[0];
   if (run) assert.equal((await get(`/api/runs/${run.id}`)).status, 200);
 });
 
-test('QA platform works while the AI Terminal service is down', async () => {
+test('QA platform works while the Melon Chat service is down', async () => {
   const s = await get('/api/ai-terminal/status');
   assert.equal(s.status, 200);
   assert.equal(s.body.service.running, false);

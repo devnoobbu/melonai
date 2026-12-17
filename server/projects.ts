@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Melon QA holds several projects. Each one is a folder projects/<slug>/ with its own .env (the application under test),
-// playwright.config.ts, tests/ and data/ (its dashboard database, run screenshots, exports, AI Terminal chats). The
+// playwright.config.ts, tests/ and data/ (its dashboard database, run screenshots, exports, Melon Chat chats). The
 // platform code (dashboard/, server/, ai-terminal/) is shared. A new project starts from server/project-template.
 
 export const REPO_ROOT = path.resolve(__dirname, '..');

@@ -107,7 +107,7 @@ export default function ClaudeSetup() {
 
   return (
     <div className="settings setup-mgr">
-      <p className="muted">The AI Terminal tab drives the official Claude Code CLI installed on this machine, signed in with your Claude subscription. No API key is used or stored here; Claude Code keeps its own login.</p>
+      <p className="muted">The Melon Chat tab drives the official Claude Code CLI installed on this machine, signed in with your Claude subscription. No API key is used or stored here; Claude Code keeps its own login.</p>
 
       <div className="bug-field">
         <div className="field-label">Installation</div>
@@ -220,8 +220,8 @@ export default function ClaudeSetup() {
 
       <div className="bug-field">
         <div className="field-label">Local service</div>
-        <div className="kv"><span>AI Terminal service</span><span className="badge s-passed">running · pid {st.service.pid} · {SERVICE_URL}</span></div>
-        <div className="kv"><span>Supervisor</span>{st.supervisor.running ? <span>{st.supervisor.mode === 'platform' ? 'platform mode (QA API + UI + AI Terminal)' : 'AI Terminal only'}</span> : <span className="muted small">not running — the service cannot be restarted from the UI</span>}</div>
+        <div className="kv"><span>Melon Chat service</span><span className="badge s-passed">running · pid {st.service.pid} · {SERVICE_URL}</span></div>
+        <div className="kv"><span>Supervisor</span>{st.supervisor.running ? <span>{st.supervisor.mode === 'platform' ? 'platform mode (QA API + UI + Melon Chat)' : 'Melon Chat only'}</span> : <span className="muted small">not running — the service cannot be restarted from the UI</span>}</div>
         {st.supervisor.services.map((s) => <div key={s.name} className="kv small"><span>{s.label}</span><span>{s.status}{s.pid ? ` · pid ${s.pid}` : ''}</span></div>)}
       </div>
 
@@ -277,11 +277,11 @@ function ServiceDownPanel({ down, onRetry }: { down: { cli: CliStatus | null; re
   return (
     <>
       <div className="bug-field">
-        <div className="field-label">Local AI Terminal service</div>
+        <div className="field-label">Local Melon Chat service</div>
         <p><span className="badge s-failed">not running</span> <span className="muted small">({SERVICE_URL})</span></p>
         <p className="muted small">Install, login and update actions run through this service. Start it here or from a terminal.</p>
         <div className="bug-btns">
-          <button className="btn primary" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start AI Terminal service'}</button>
+          <button className="btn primary" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start Melon Chat service'}</button>
           <button className="btn" onClick={onRetry}>Re-check</button>
         </div>
         {msg && <p className="small">{msg}</p>}

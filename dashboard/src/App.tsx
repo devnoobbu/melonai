@@ -50,9 +50,10 @@ const runDuration = (r: Run) =>
 
 export default function App({ project, onOpenAiSetup }: { project: Project; onOpenAiSetup: () => void }) {
   const [reg, setReg] = useState<RegressionOverview | null>(null);
-  const [tab, setTab] = usePersisted<'cases' | 'runs' | 'regression' | 'e2e' | 'sanity' | 'uam' | 'bugs' | 'blocked' | 'report' | 'stories' | 'data' | 'ai' | 'shell' | 'trash' | 'settings'>('tab', 'cases');
+  const [savedTab, setTab] = usePersisted<'cases' | 'runs' | 'regression' | 'e2e' | 'sanity' | 'uam' | 'bugs' | 'blocked' | 'report' | 'stories' | 'data' | 'ai' | 'shell' | 'trash' | 'settings'>('tab', 'cases');
+  const tab = savedTab === 'blocked' ? 'bugs' : savedTab; // Bugs and Blocked are one tab now
   // slide direction: the new tab enters from the side it sits on, relative to the previous tab
-  const tabOrder = ['cases', 'runs', 'regression', 'e2e', 'sanity', 'uam', 'bugs', 'blocked', 'report', 'stories', 'data', 'ai', 'shell', 'trash', 'settings'];
+  const tabOrder = ['cases', 'runs', 'regression', 'e2e', 'sanity', 'uam', 'bugs', 'report', 'stories', 'data', 'ai', 'shell', 'trash', 'settings'];
   const prevTab = useRef(tab);
   const slide = tabOrder.indexOf(tab) >= tabOrder.indexOf(prevTab.current) ? 'from-right' : 'from-left';
   useEffect(() => { prevTab.current = tab; }, [tab]);
@@ -240,13 +241,12 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
         <button className={tab === 'e2e' ? 'on' : ''} onClick={() => setTab('e2e')} title="End-to-end scenarios across modules: own list, runs and stage results, kept apart from the test cases">⇄ E2E</button>
         <button className={tab === 'sanity' ? 'on' : ''} onClick={() => setTab('sanity')} title="Sanity check after each Dev deployment: short scenarios that every role signs in and each core transaction works once">✓ Sanity</button>
         <button className={tab === 'uam' ? 'on' : ''} onClick={() => setTab('uam')} title="User access management: test cases that check the roles work as intended, kept apart from the Test cases tab">🔐 Access</button>
-        <button className={tab === 'bugs' ? 'on' : ''} onClick={() => setTab('bugs')}>Bugs{cases.some((c) => c.last_status === 'Failed') ? ` (${cases.filter((c) => c.last_status === 'Failed').length})` : ''}</button>
-        <button className={tab === 'blocked' ? 'on' : ''} onClick={() => setTab('blocked')}>Blocked ({stats.blocked})</button>
+        <button className={tab === 'bugs' ? 'on' : ''} onClick={() => setTab('bugs')}>Bugs &amp; Blocked</button>
         <button className={tab === 'report' ? 'on' : ''} onClick={() => setTab('report')}>QA Updates</button>
         <button className={tab === 'stories' ? 'on' : ''} onClick={() => setTab('stories')}>📘 User stories</button>
         <button className={tab === 'data' ? 'on' : ''} onClick={() => setTab('data')}>🗂 Test data</button>
-        <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}><Spark size={18} /> AI Terminal</button>
-        <button className={tab === 'shell' ? 'on' : ''} onClick={() => setTab('shell')}>&gt;_ Shell</button>
+        <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}><Spark size={18} /> Melon Chat</button>
+        <button className={tab === 'shell' ? 'on' : ''} onClick={() => setTab('shell')} title="Shell" aria-label="Shell">&gt;_</button>
         <button className={'tab-end' + (tab === 'trash' ? ' on' : '')} onClick={() => setTab('trash')} title="Trash" aria-label="Trash">🗑</button>
         <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')} title="Settings" aria-label="Settings">⚙</button>
       </nav>
@@ -265,9 +265,6 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
       {tab === 'regression' && <RegressionPage activeRunId={activeRunId} headed={headed} onStarted={(id) => { setActiveRunId(id); refresh(); }} onChanged={refresh} onSummary={setReg} />}
 
 
-      {tab === 'blocked' && (
-        <><BlockedPage cases={cases} onOpenCase={setOpenCase} onChanged={refresh} /><IssueHistoryPage kind="Blocked" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} /></>
-      )}
 
       {tab === 'cases' && (
         <>
@@ -372,7 +369,16 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
         </div>
       )}
 
-      {tab === 'bugs' && <><BugsPage refreshKey={runs[0]?.id + ':' + runs[0]?.status} onChanged={refresh} /><IssueHistoryPage kind="Bug" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} /></>}
+      {tab === 'bugs' && (
+        <>
+          <h2 className="pane-title">Bugs</h2>
+          <BugsPage refreshKey={runs[0]?.id + ':' + runs[0]?.status} onChanged={refresh} />
+          <IssueHistoryPage kind="Bug" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />
+          <h2 className="pane-title">Blocked</h2>
+          <BlockedPage cases={cases} onOpenCase={setOpenCase} onChanged={refresh} />
+          <IssueHistoryPage kind="Blocked" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />
+        </>
+      )}
       </div>
 
       <ChatWidget hidden={tab === 'ai'} onExpand={() => setTab('ai')} onOpenSettings={onOpenAiSetup} />
