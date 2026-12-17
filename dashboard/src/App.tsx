@@ -2,9 +2,9 @@ import { usePersisted } from './usePersisted';
 import { useFillViewport } from './useFillViewport';
 import { useScrollLimit } from './useScrollLimit';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import BugsPage, { ResultEditor } from './Bugs';
-import IssueHistoryPage, { Timeline } from './History';
-import BlockedPage from './Blocked';
+import { ResultEditor } from './Bugs';
+import { Timeline } from './History';
+import IssuesPage from './Issues';
 import ShotLink from './ShotLink';
 import SettingsPage from './Settings';
 import ReportPage from './Report';
@@ -369,16 +369,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
         </div>
       )}
 
-      {tab === 'bugs' && (
-        <>
-          <h2 className="pane-title">Bugs</h2>
-          <BugsPage refreshKey={runs[0]?.id + ':' + runs[0]?.status} onChanged={refresh} />
-          <IssueHistoryPage kind="Bug" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />
-          <h2 className="pane-title">Blocked</h2>
-          <BlockedPage cases={cases} onOpenCase={setOpenCase} onChanged={refresh} />
-          <IssueHistoryPage kind="Blocked" refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />
-        </>
-      )}
+      {tab === 'bugs' && <IssuesPage cases={cases} refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} onChanged={refresh} onOpenCase={(id) => { const c = cases.find((x) => x.id === id); if (c) setOpenCase(c); }} />}
       </div>
 
       <ChatWidget hidden={tab === 'ai'} onExpand={() => setTab('ai')} onOpenSettings={onOpenAiSetup} />

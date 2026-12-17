@@ -1,6 +1,5 @@
-import { usePersisted } from './usePersisted';
 import { useEffect, useState } from 'react';
-import { api, Issue, TimelineItem } from './api';
+import { api, TimelineItem } from './api';
 import ShotLink from './ShotLink';
 import { statusLabel } from './status';
 
@@ -60,61 +59,6 @@ export function Timeline({ id, refreshKey, onOpenRun }: { id: string; refreshKey
           })}
         </ul>
       )}
-    </div>
-  );
-}
-
-/** Registry of every bug / blocker ever raised: still open, resolved, or reclassified. Nothing is dropped. */
-export default function IssueHistoryPage({ kind, refreshKey, onOpenCase }: { kind: 'Bug' | 'Blocked'; refreshKey: unknown; onOpenCase: (id: string) => void }) {
-  const [rows, setRows] = useState<Issue[] | null>(null);
-  const [q, setQ] = usePersisted('history.' + kind + '.q', '');
-  const [status, setStatus] = usePersisted('history.' + kind + '.status', '');
-  const [moduleF, setModuleF] = usePersisted('history.' + kind + '.module', '');
-  useEffect(() => { api.issues().then(setRows).catch(() => setRows([])); }, [refreshKey]);
-  if (!rows) return <p className="muted">Loading…</p>;
-
-  const needle = q.trim().toLowerCase();
-  const shown = rows.filter((r) => r.kind === kind && (!status || r.status === status) && (!moduleF || r.module === moduleF)
-    && (!needle || `${r.test_case_id} ${r.name} ${r.summary}`.toLowerCase().includes(needle)));
-  const count = (k: string, s: string) => rows.filter((r) => r.kind === k && r.status === s).length;
-
-  return (
-    <div>
-      <div className="filters">
-        <input placeholder="Search by test case ID, name or reason…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option><option>Open</option><option>Resolved</option>{kind === 'Bug' && <option>Reclassified</option>}</select>
-        <select value={moduleF} onChange={(e) => setModuleF(e.target.value)}>
-          <option value="">All modules</option>
-          {[...new Set(rows.filter((r) => r.kind === kind).map((r) => r.module ?? ''))].sort().map((m) => <option key={m}>{m}</option>)}
-        </select>
-        <span className="muted">
-          Bugs: {count('Bug', 'Open')} open · {count('Bug', 'Resolved')} resolved · {count('Bug', 'Reclassified')} reclassified ·
-          Blocked: {count('Blocked', 'Open')} open · {count('Blocked', 'Resolved')} lifted
-        </span>
-      </div>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Case</th><th>Kind</th><th>Status</th><th>Module</th><th>Test case</th><th>First seen</th><th>Last seen</th><th>Runs</th><th>Reopened</th><th>Resolved</th><th>Latest reason / error</th></tr></thead>
-          <tbody>
-            {shown.map((r) => (
-              <tr key={r.id} className="click" onClick={() => onOpenCase(r.test_case_id)}>
-                <td className="mono">{r.test_case_id}</td>
-                <td>{r.kind}{r.kind === 'Bug' && r.filed_at ? ' 🎫' : ''}</td>
-                <td>{badge(r.status)}</td>
-                <td>{r.module}</td>
-                <td>{r.name}</td>
-                <td className="small">run #{r.first_run_id}<br />{fmt(r.first_seen_at)}</td>
-                <td className="small">run #{r.last_run_id}<br />{fmt(r.last_seen_at)}</td>
-                <td>{r.occurrences}</td>
-                <td>{r.reopen_count || '—'}</td>
-                <td className="small">{r.resolved_at ? <>run #{r.resolved_run_id}<br />{fmt(r.resolved_at)}</> : '—'}</td>
-                <td className="small">{r.summary}</td>
-              </tr>
-            ))}
-            {!shown.length && <tr><td colSpan={11} className="empty">Nothing matches.</td></tr>}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }

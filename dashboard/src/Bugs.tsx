@@ -145,7 +145,7 @@ function JiraLink({ bug, onChange }: { bug: Bug; onChange: () => void | Promise<
   );
 }
 
-function BugCard({ bug, open, onToggle, onChange }: { bug: Bug; open: boolean; onToggle: () => void; onChange: () => void | Promise<void> }) {
+export function BugCard({ bug, open, onToggle, onChange }: { bug: Bug; open: boolean; onToggle: () => void; onChange: () => void | Promise<void> }) {
   const shot = bug.screenshot ? withProject(`/artifacts/${bug.screenshot}`) : null;
   return (
     <article className="bug">
@@ -195,7 +195,7 @@ function BugCard({ bug, open, onToggle, onChange }: { bug: Bug; open: boolean; o
   );
 }
 
-function ticketMatch(b: Bug, f: string) {
+export function ticketMatch(b: Bug, f: string) {
   switch (f) {
     case 'pending': return !b.filed;
     case 'created': return b.filed;
@@ -203,54 +203,4 @@ function ticketMatch(b: Bug, f: string) {
     case 'nojira': return !b.jiraKey;
     default: return true;
   }
-}
-
-export default function BugsPage({ refreshKey, onChanged }: { refreshKey: unknown; onChanged: () => void | Promise<void> }) {
-  const [bugs, setBugs] = useState<Bug[] | null>(null);
-  const [q, setQ] = usePersisted('bugs.q', '');
-  const [moduleF, setModuleF] = usePersisted('bugs.module', '');
-  const [filedF, setFiledF] = usePersisted('bugs.filed', '');
-  const [resultF, setResultF] = usePersisted('bugs.result', '');
-  // Every bug starts collapsed; only the ones the user opens are tracked.
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const load = () => api.bugs().then(setBugs).catch(() => setBugs([]));
-  useEffect(() => { load(); }, [refreshKey]);
-
-  if (!bugs) return <p className="muted">Loading…</p>;
-  const needle = q.trim().toLowerCase();
-  const modules = [...new Set(bugs.map((b) => b.module))].sort();
-  const shown = bugs.filter((b) => (!moduleF || b.module === moduleF) && (!resultF || b.status === resultF) && ticketMatch(b, filedF) && (!needle || `${b.id} ${b.title} ${b.jiraKey ?? ''}`.toLowerCase().includes(needle)));
-
-  return (
-    <div>
-      <div className="filters">
-        <input placeholder="Search bug by test case ID, title or Jira key…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={moduleF} onChange={(e) => setModuleF(e.target.value)}>
-          <option value="">All modules</option>
-          {modules.map((m) => <option key={m}>{m}</option>)}
-        </select>
-        <select value={resultF} onChange={(e) => setResultF(e.target.value)}>
-          <option value="">All results</option>
-          {RESULTS.map((r) => <option key={r}>{r}</option>)}
-        </select>
-        <select value={filedF} onChange={(e) => setFiledF(e.target.value)}>
-          <option value="">All (created or not)</option>
-          <option value="pending">Ticket not created</option>
-          <option value="created">Ticket created</option>
-          <option value="jira">Linked to a Jira ticket</option>
-          <option value="nojira">Not linked to Jira</option>
-        </select>
-        <button className="btn" onClick={() => setExpanded(new Set())}>Collapse all</button>
-        <button className="btn" onClick={() => setExpanded(new Set(bugs.map((b) => b.id)))}>Expand all</button>
-        <span className="muted">{shown.length} bug{shown.length === 1 ? '' : 's'} (failed in the latest run) · {bugs.filter((b) => b.filed).length} of {bugs.length} tickets created · {bugs.filter((b) => b.jiraKey).length} linked to Jira</span>
-      </div>
-      {!shown.length && <p className="empty">No bugs match.</p>}
-      <div className="bug-list">
-        {shown.map((b) => (
-          <BugCard key={b.id} bug={b} onChange={async () => { await onChanged(); await load(); }} open={expanded.has(b.id)}
-            onToggle={() => setExpanded((c) => { const n = new Set(c); n.has(b.id) ? n.delete(b.id) : n.add(b.id); return n; })} />
-        ))}
-      </div>
-    </div>
-  );
 }

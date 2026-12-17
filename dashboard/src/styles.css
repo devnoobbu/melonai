@@ -561,7 +561,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .project-ai-page h1 { margin: 0 0 12px; color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .project-nav { transition: none; } }
 
-/* Bugs & Blocked tab: one heading per half */
-.pane-title { margin: 8px 0 10px; font-size: 18px; }
-.pane-title + * { margin-top: 0; }
-* + .pane-title { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); }
+/* Bugs & Blocked tab (Issues.tsx): an open row's card unfolds in the row under it */
+.issue-card-row > td { padding: 12px; background: var(--bg); }
+.issue-card-row .bug { margin: 0; }
