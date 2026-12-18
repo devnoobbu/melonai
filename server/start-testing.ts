@@ -1,7 +1,7 @@
 import { db } from './db';
 
-// The dashboard's Start testing form (dashboard/src/StartTesting.tsx) is offered once per project: until it was used, and
-// only while the project has no test cases (a project that has them is already being tested).
+// The dashboard's Start testing form (dashboard/src/StartTesting.tsx) is meant for a new project: not used yet and no test
+// cases. Otherwise the project is already being tested, and the form asks to confirm before it starts.
 const KEY = 'start_testing_used';
 
 export const startTestingAvailable = () =>

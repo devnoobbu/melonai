@@ -111,11 +111,11 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
   const [openCase, setOpenCase] = useState<TestCase | null>(null);
   const [openRun, setOpenRun] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
-  // 🚀 Start testing: offered once, while the project is still empty (server/start-testing.ts).
-  const [canStart, setCanStart] = useState(false);
+  // 🚀 Start testing: the main button while the project is new (server/start-testing.ts); after that the form asks to confirm.
+  const [isNew, setIsNew] = useState(false);
   const [starting, setStarting] = useState(false);
   const [chatKey, setChatKey] = useState(0);
-  useEffect(() => { api.startTesting().then((r) => setCanStart(r.available)).catch(() => {}); }, [cases.length]);
+  useEffect(() => { api.startTesting().then((r) => setIsNew(r.available)).catch(() => {}); }, [cases.length]);
 
   const [q, setQ] = usePersisted('cases.q', '');
   const [moduleF, setModuleF] = usePersisted('cases.module', '');
@@ -246,8 +246,8 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
         </div>
         <div className="actions">
           {busy && <button className="btn danger" onClick={async () => { if (await confirmDialog({ title: `Stop run #${activeRunId}?`, message: 'The tests that are still running or waiting will not finish.', confirmLabel: 'Stop run', danger: true })) api.cancel().then(refresh); }}>Stop run #{activeRunId}</button>}
-          {canStart && <button className="btn primary" onClick={() => setStarting(true)} title="Give the website, a login and your documents; Melon AI does the rest">🚀 Start testing</button>}
-          <button className={'btn' + (canStart ? '' : ' primary')} disabled={busy || (!!selected.size && !selectedAutomated.length) || (!selected.size && !!storyF && !storyRunIds.length)} onClick={() => start(runTarget.opts)} title={runTarget.title}>
+          <button className={'btn' + (isNew ? ' primary' : '')} onClick={() => setStarting(true)} title="Give the website, a login and your documents; Melon AI does the rest">🚀 Start testing</button>
+          <button className={'btn' + (isNew ? '' : ' primary')} disabled={busy || (!!selected.size && !selectedAutomated.length) || (!selected.size && !!storyF && !storyRunIds.length)} onClick={() => start(runTarget.opts)} title={runTarget.title}>
             <AutoWidth>{busy ? 'Running…' : runTarget.label}</AutoWidth>
           </button>
           <label className="check"><input type="checkbox" checked={headed} onChange={(e) => setHeaded(e.target.checked)} disabled={busy} /> Show browser</label>
@@ -425,7 +425,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
 
       {starting && (
         <StartTesting onClose={() => setStarting(false)} onStarted={() => {
-          setStarting(false); setCanStart(false);
+          setStarting(false); setIsNew(false);
           setChatKey((k) => k + 1); // remount when the Melon Chat is already open, so it shows the new chat
           setTab('ai');
         }} />

@@ -3,6 +3,8 @@ import { recordNote } from './history';
 
 // Groups (tags) of test cases, e.g. "Sprint 1". A case can be in any number of groups. The export can be limited to one or
 // more groups, and its default file name comes from their names. Deleting a group only removes the grouping, never a case.
+// Every project gets these once; after that they are ordinary groups (a renamed or deleted one does not come back).
+const PREMADE = ['Regression', 'Happy Path', 'Performance', 'Security', 'Edge'];
 onOpen(() => {
   db.exec(`
   CREATE TABLE IF NOT EXISTS case_groups (
@@ -12,6 +14,11 @@ onOpen(() => {
     group_id INTEGER NOT NULL, test_case_id TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (group_id, test_case_id)
   );
   `);
+  if (db.prepare("SELECT 1 FROM meta WHERE key = 'premade_groups'").get()) return;
+  const now = new Date().toISOString();
+  const add = db.prepare('INSERT OR IGNORE INTO case_groups (name, created_at) VALUES (?, ?)'); // ignore: the project already has that name
+  for (const name of PREMADE) add.run(name, now);
+  db.prepare("INSERT INTO meta (key, value) VALUES ('premade_groups', ?)").run(now);
 });
 
 export class GroupError extends Error {

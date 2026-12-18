@@ -9,7 +9,7 @@
 | Field | Value |
 |---|---|
 | Document | Melon QA User Manual |
-| Document version | 1.0 |
+| Document version | 1.2 |
 | For system version | Melon QA 1.0.0 |
 | Date | 2026-12-18 |
 | Status | Released |
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | 1.0 | 2026-12-18 | Melon QA team | First version: every screen, with screenshots |
 | 1.1 | 2026-12-18 | Melon QA team | New **🚀 Start testing** form (section 5.2) |
+| 1.2 | 2026-12-18 | Melon QA team | **🚀 Start testing** stays available and asks to confirm when the project is already being tested; a second website is kept next to the first one (sections 5.2 and 10.1). Five ready-made groups in every project (section 6.4) |
 
 > **How to update this manual:** when the system changes, change the steps and the pictures, add a new row in the table above, and raise the version (1.0 → 1.1 for a small change, 2.0 for a big one). Save the manual in git together with the change.
 
@@ -126,7 +127,7 @@ The screen has four parts. Let's look at them one by one:
 | # | Part | Where | What it does |
 |---|---|---|---|
 | 1 | **Projects menu** | Left side | Lists your projects. Click one to open it. **AI Integration** is at the bottom. |
-| 2 | **Top buttons** | Top right | **🚀 Start testing** (new projects only), **▶ Run all automated**, **Show browser**, **⬆ Import test cases**, **⬇ Export results** |
+| 2 | **Top buttons** | Top right | **🚀 Start testing**, **▶ Run all automated**, **Show browser**, **⬆ Import test cases**, **⬇ Export results** |
 | 3 | **Score cards** | Big boxes at the top | How many test cases, how many automated, passing, failing, blocked, flaky, and how many runs |
 | 4 | **Tabs** | The row of words in the middle | **Test cases**, **Runs**, **Bugs & Blocked**, **Reports**, **Project**, **Melon Chat**, and **⚙** (Settings) at the far right |
 
@@ -156,7 +157,7 @@ A project is **one program you check**. Every project has its own test cases, ru
 
 ### 5.2 Start testing (the easy way)
 
-Not sure what to type in the chat? Use this form. You can use it **one time per project**.
+Not sure what to type in the chat? Use this form. It works best **the first time you test a project**.
 
 1. Click **🚀 Start testing** at the top right.
 2. Type the **Website URL**. Example: `https://uat.example.com`.
@@ -169,7 +170,10 @@ A new Melon Chat opens and shows the progress. The AI reads your documents, expl
 
 Your information is kept in the normal places: the website and login in **Project → Test data**, the documents in **Project → Knowledge**. Change them there later.
 
-> The button goes away after you use it, or when the project already has test cases. After that, ask in the Melon Chat.
+> ⚠️ **Already testing a website in this project?** Melon QA asks you to confirm before it starts, so two different systems do not get mixed up by accident.
+>
+> - **Same system, another address** (for example a shop page and an admin page): click **Same system, continue**. The new address is added to **Project → Test data**. The first website and its login stay as they are.
+> - **A different system:** click **Cancel** and make a new project for it ([5.1](#51-make-a-new-project)).
 
 ### 5.3 Switch project
 
@@ -258,6 +262,20 @@ Click **✕** at the top right to close the panel.
 ![Groups](images/04-groups.png)
 
 Groups help you collect cases, like `Sprint 1` or `Smoke`.
+
+Every project already has five groups. They start empty, and you choose which cases go in them:
+
+| Group | Put here… |
+|---|---|
+| **Regression** | Old things to check again after a change. **▶ Run regression suite** runs this group ([7.3](#73-regression)). |
+| **Happy Path** | The normal way, when everything goes right. |
+| **Performance** | Is it fast enough? |
+| **Security** | Sign in, permissions and keeping data safe. |
+| **Edge** | Unusual things: empty boxes, very long text, the biggest and smallest numbers. |
+
+You can rename or delete them. Keep the name **Regression**, because the regression suite uses it.
+
+**To put cases in a group:**
 
 1. Tick the box ☑ in front of the cases you want.
 2. Click **🏷 Groups (3)**.
@@ -405,6 +423,10 @@ This is **where the robot goes and who it signs in as**. Fill this first in ever
    - Accounts → `Admin` → username (**TEST_USERNAME**) and password (**TEST_PASSWORD**)
 5. Click **Add**.
 6. ✏ edits, 🗑 deletes, the copy icon copies a value.
+
+**More than one website?** Some systems have several addresses. The first one uses the names above. The second one uses the same names with `_2` at the end: **BASE_URL_2**, **TEST_USERNAME_2** and **TEST_PASSWORD_2** (the third one uses `_3`, and so on). **🚀 Start testing** adds these for you ([5.2](#52-start-testing-the-easy-way)).
+
+**The website moved to a new address?** Do not use Start testing for that. Click ✏ on the website here and change its value. All its tests then go to the new address.
 
 > 🔒 Passwords are kept only on this computer.
 
@@ -554,6 +576,8 @@ You need **at least one** of them logged in to use Melon Chat.
 | "Melon Chat service is not running" | Click **Start Melon Chat service**. |
 | "A run of project X is in progress" | Another project is running. Wait until it finishes. |
 | Every test fails at sign in | Check **Project → Test data**: the web address and the test account / password. |
+| "Add another website to this project?" | You typed a different website in **🚀 Start testing**. Same system: **Same system, continue**. Different system: **Cancel**, then make a new project ([5.2](#52-start-testing-the-easy-way)). |
+| "This project is already being tested" | Click **Continue** to let the AI add the missing test cases, or **Cancel** to change nothing. |
 | A case says **Not Automated** | The robot has no script for it yet. Ask Melon Chat: *"Write the Playwright test for TC-005"*. |
 | "Jira board not checked" | Set up **⚙ → Settings → Jira connection**. |
 | I deleted a test case by mistake | **⚙ → 🗑 Trash → Restore**. |
@@ -567,6 +591,7 @@ You need **at least one** of them logged in to use Melon Chat.
 |---|---|
 | Start Melon QA | PowerShell → `npm run platform` → open `http://localhost:3001` |
 | Make a project | Left menu → **＋ New project** |
+| Let the AI test a new website | **🚀 Start testing** (top right) |
 | Tell the robot where the app is | **🗂 Project** → **Test data** → **＋ Add** |
 | Write a test case | **Test cases** → **＋ New test case** |
 | Set a result by hand | Click the case → choose the result → **Save** |
