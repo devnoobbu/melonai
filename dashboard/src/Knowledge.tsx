@@ -10,7 +10,7 @@ import { confirmDialog } from './Dialog';
  * The Melon Chat lists the same files for Claude, who opens one when asked. Served by the QA API (server/knowledge.ts),
  * so this page works without the Melon Chat running.
  */
-const ACCEPT = '.pdf,.docx,.xlsx,.xls,.pptx,.csv,.md,.txt,.json,.png,.jpg,.jpeg,.gif,.webp';
+export const ACCEPT = '.pdf,.docx,.xlsx,.xls,.pptx,.csv,.md,.txt,.json,.png,.jpg,.jpeg,.gif,.webp';
 const IMAGE = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 export const size = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`);
 export const kindClass = (ext: string) => (ext === 'pdf' ? 'k-pdf' : ['docx', 'md', 'txt'].includes(ext) ? 'k-doc' : ['xlsx', 'xls', 'csv', 'json'].includes(ext) ? 'k-sheet' : IMAGE.includes(ext) ? 'k-img' : 'k-deck');

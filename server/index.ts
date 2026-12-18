@@ -38,6 +38,7 @@ import { sanity } from './sanity';
 import { buildSanityReport } from './sanity-report';
 import { SuiteError, SUITE_FIELDS } from './suite';
 import { UamError, UAM_FIELDS, getCase as getUam, createCase as createUam, updateCase as updateUam, caseChanges as uamChanges, overview as uamOverview, pick as uamPick, runReport as uamRunReport } from './uam';
+import { startTestingAvailable, markStartTestingUsed } from './start-testing';
 import { CATEGORIES, listTestData, createTestData, updateTestData, deleteTestData, TestDataError } from './test-data';
 
 const app = express();
@@ -342,6 +343,10 @@ app.get('/api/test-data', dataRoute(() => ({ categories: CATEGORIES, items: list
 app.post('/api/test-data', dataRoute((req) => createTestData(req.body)));
 app.put('/api/test-data/:id', dataRoute((req) => updateTestData(Number(req.params.id), req.body)));
 app.delete('/api/test-data/:id', dataRoute((req) => deleteTestData(Number(req.params.id))));
+
+// The one-time Start testing form: is it still offered for this project, and "it was used".
+app.get('/api/start-testing', (_req, res) => res.json({ available: startTestingAvailable() }));
+app.post('/api/start-testing', (_req, res) => { markStartTestingUsed(); res.json({ ok: true }); });
 
 app.get('/api/bugs', (_req, res) => res.json(currentBugs()));
 

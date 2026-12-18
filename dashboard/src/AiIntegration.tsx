@@ -6,7 +6,7 @@ import { ai, CliStatus } from './terminal/client';
 // AI Integration: the Claude Code and Codex CLIs of this computer. Not part of any project: every project's Melon Chat
 // uses the same install and the same login (~/.claude, ~/.codex) and the same Melon Chat preferences.
 
-const usable = (c?: CliStatus | null) => !!(c?.installed && c.launches && c.auth?.loggedIn);
+export const usable = (c?: CliStatus | null) => !!(c?.installed && c.launches && c.auth?.loggedIn);
 
 /** True when Claude Code or Codex is installed and logged in, so the Melon Chat can work. */
 export async function aiReady() {

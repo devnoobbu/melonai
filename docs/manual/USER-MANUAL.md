@@ -20,6 +20,7 @@
 | Version | Date | Written by | What changed |
 |---|---|---|---|
 | 1.0 | 2026-12-18 | Melon QA team | First version: every screen, with screenshots |
+| 1.1 | 2026-12-18 | Melon QA team | New **🚀 Start testing** form (section 5.2) |
 
 > **How to update this manual:** when the system changes, change the steps and the pictures, add a new row in the table above, and raise the version (1.0 → 1.1 for a small change, 2.0 for a big one). Save the manual in git together with the change.
 
@@ -125,7 +126,7 @@ The screen has four parts. Let's look at them one by one:
 | # | Part | Where | What it does |
 |---|---|---|---|
 | 1 | **Projects menu** | Left side | Lists your projects. Click one to open it. **AI Integration** is at the bottom. |
-| 2 | **Top buttons** | Top right | **▶ Run all automated**, **Show browser**, **⬆ Import test cases**, **⬇ Export results** |
+| 2 | **Top buttons** | Top right | **🚀 Start testing** (new projects only), **▶ Run all automated**, **Show browser**, **⬆ Import test cases**, **⬇ Export results** |
 | 3 | **Score cards** | Big boxes at the top | How many test cases, how many automated, passing, failing, blocked, flaky, and how many runs |
 | 4 | **Tabs** | The row of words in the middle | **Test cases**, **Runs**, **Bugs & Blocked**, **Reports**, **Project**, **Melon Chat**, and **⚙** (Settings) at the far right |
 
@@ -151,13 +152,30 @@ A project is **one program you check**. Every project has its own test cases, ru
 4. Click **Create project**.
 5. Your new project opens. It is empty — that is normal.
 
-> 👉 **Next thing to do:** go to **Project → Test data** and add the web address of the program and the test account ([section 10](#10-project-test-data-and-knowledge)). Without that, the robot does not know where to go.
+> 👉 **Next thing to do:** click **🚀 Start testing** ([5.2](#52-start-testing-the-easy-way)). Or do it by hand: go to **Project → Test data** and add the web address of the program and the test account ([section 10](#10-project-test-data-and-knowledge)). Without that, the robot does not know where to go.
 
-### 5.2 Switch project
+### 5.2 Start testing (the easy way)
+
+Not sure what to type in the chat? Use this form. You can use it **one time per project**.
+
+1. Click **🚀 Start testing** at the top right.
+2. Type the **Website URL**. Example: `https://uat.example.com`.
+3. Type the **Username** and **Password** of a test account. Leave both empty if the website has no login.
+4. Optional: write **Notes / remarks**. Example: `Focus on the checkout`.
+5. Optional: add your documents (BRD, specs, user stories).
+6. Click **🚀 Start testing**.
+
+A new Melon Chat opens and shows the progress. The AI reads your documents, explores the website, writes the test cases, automates them and runs them. With no documents, it works from your notes and the website. If an approval card appears, answer it so the AI can go on ([11.2](#112-approval-cards-)).
+
+Your information is kept in the normal places: the website and login in **Project → Test data**, the documents in **Project → Knowledge**. Change them there later.
+
+> The button goes away after you use it, or when the project already has test cases. After that, ask in the Melon Chat.
+
+### 5.3 Switch project
 
 Click the project's name in the left menu. That's it.
 
-### 5.3 Delete a project ⚠️
+### 5.4 Delete a project ⚠️
 
 1. Open the project.
 2. Click **× Delete project** in the left menu.
