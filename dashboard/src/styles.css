@@ -30,10 +30,13 @@ h1 { margin: 0; font-size: 22px; }
 .icon:disabled { opacity: .4; cursor: not-allowed; }
 
 .error-bar { background: var(--fail-bg); color: var(--fail); padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
-.card-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.card-value { font-size: 30px; font-weight: 700; }
+/* Laptop and up: every KPI card on one row, sharing the width. Smaller screens: they wrap (2 per row on phones). */
+.cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 18px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.card-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.card-value { font-size: 28px; font-weight: 700; }
+@media (max-width: 1199px) { .cards { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+@media (max-width: 600px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .card { padding: 10px 12px; } .card-value { font-size: 24px; } }
 .card.pass .card-value { color: var(--pass); }
 .card.fail .card-value { color: var(--fail); }
 

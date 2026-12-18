@@ -164,6 +164,8 @@ Click the project's name in the left menu. That's it.
 3. Type the project's name exactly to prove you are sure.
 4. Click **Delete project**.
 
+![The delete box](images/21-delete-project.png)
+
 > ⚠️ This throws away **everything** in the project and **cannot be undone**.
 
 ---

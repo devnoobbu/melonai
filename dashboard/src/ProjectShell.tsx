@@ -67,7 +67,8 @@ function FirstRun({ onCreated }: { onCreated: (p: Project) => void }) {
 export default function ProjectShell() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [active, setActive] = useState(currentProject());
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; } });
+  // Not chosen yet: start collapsed on phone-size screens, where the open menu leaves the dashboard no room.
+  const [collapsed, setCollapsed] = useState(() => { try { const v = localStorage.getItem(COLLAPSED_KEY); return v === null ? window.innerWidth < 700 : v === '1'; } catch { return false; } });
   const [adding, setAdding] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
