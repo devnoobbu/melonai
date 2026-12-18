@@ -8,3 +8,6 @@ data/
 # Office lock files
 ~$*
 dashboard/dist/
+
+# Projects are per-person workspaces (each has its own tests and data); keep them out of the repo
+projects/
