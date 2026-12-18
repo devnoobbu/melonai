@@ -643,4 +643,11 @@ a.btn { text-decoration: none; display: inline-block; }
 .ask h2 { margin: 0; font-size: 17px; }
 .ask-message { margin: 0; color: var(--muted); white-space: pre-line; }
 .ask input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.start-testing { width: min(560px, 94vw); }
+.start-testing textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.start-testing p.small { margin: -4px 0 0; }
+.start-testing .kn-drop { width: 100%; box-sizing: border-box; background: none; font: inherit; text-align: left; }
+.start-testing .error-bar { margin: 0; }
+.start-login { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.start-file { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; overflow-wrap: anywhere; }
 .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

@@ -16,6 +16,7 @@ import ChatWidget from './terminal/ChatWidget';
 import { Spark } from './terminal/icons';
 import CaseEditor from './CaseEditor';
 import ImportCases from './ImportCases';
+import StartTesting from './StartTesting';
 import ExportResults from './ExportResults';
 import GroupsDrawer, { GroupTags } from './Groups';
 import SearchToggle from './SearchToggle';
@@ -110,6 +111,11 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
   const [openCase, setOpenCase] = useState<TestCase | null>(null);
   const [openRun, setOpenRun] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  // 🚀 Start testing: offered once, while the project is still empty (server/start-testing.ts).
+  const [canStart, setCanStart] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [chatKey, setChatKey] = useState(0);
+  useEffect(() => { api.startTesting().then((r) => setCanStart(r.available)).catch(() => {}); }, [cases.length]);
 
   const [q, setQ] = usePersisted('cases.q', '');
   const [moduleF, setModuleF] = usePersisted('cases.module', '');
@@ -240,7 +246,8 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
         </div>
         <div className="actions">
           {busy && <button className="btn danger" onClick={async () => { if (await confirmDialog({ title: `Stop run #${activeRunId}?`, message: 'The tests that are still running or waiting will not finish.', confirmLabel: 'Stop run', danger: true })) api.cancel().then(refresh); }}>Stop run #{activeRunId}</button>}
-          <button className="btn primary" disabled={busy || (!!selected.size && !selectedAutomated.length) || (!selected.size && !!storyF && !storyRunIds.length)} onClick={() => start(runTarget.opts)} title={runTarget.title}>
+          {canStart && <button className="btn primary" onClick={() => setStarting(true)} title="Give the website, a login and your documents; Melon AI does the rest">🚀 Start testing</button>}
+          <button className={'btn' + (canStart ? '' : ' primary')} disabled={busy || (!!selected.size && !selectedAutomated.length) || (!selected.size && !!storyF && !storyRunIds.length)} onClick={() => start(runTarget.opts)} title={runTarget.title}>
             <AutoWidth>{busy ? 'Running…' : runTarget.label}</AutoWidth>
           </button>
           <label className="check"><input type="checkbox" checked={headed} onChange={(e) => setHeaded(e.target.checked)} disabled={busy} /> Show browser</label>
@@ -294,7 +301,7 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
       <div className={'tab-pane ' + slide} key={tab} ref={setPaneEl}>
       {tab === 'report' && <ReportPage refreshKey={runs[0]?.id + ':' + runs[0]?.status + ':' + cases.length} />}
       {tab === 'settings' && <SettingsPage />}
-      {tab === 'ai' && <AiTerminal onOpenSettings={onOpenAiSetup} />}
+      {tab === 'ai' && <AiTerminal key={chatKey} onOpenSettings={onOpenAiSetup} />}
       {tab === 'shell' && <Suspense fallback={<p className="muted">Loading shell…</p>}><ShellPage /></Suspense>}
       {tab === 'data' && <TestDataPage />}
       {tab === 'knowledge' && <KnowledgePage key={knowledgeKey} />}
@@ -415,6 +422,14 @@ export default function App({ project, onOpenAiSetup }: { project: Project; onOp
       </div>
 
       <ChatWidget hidden={tab === 'ai'} onExpand={() => setTab('ai')} onOpenSettings={onOpenAiSetup} />
+
+      {starting && (
+        <StartTesting onClose={() => setStarting(false)} onStarted={() => {
+          setStarting(false); setCanStart(false);
+          setChatKey((k) => k + 1); // remount when the Melon Chat is already open, so it shows the new chat
+          setTab('ai');
+        }} />
+      )}
 
       {creating && (
         <div className="overlay" onClick={() => setCreating(false)}>

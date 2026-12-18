@@ -408,6 +408,8 @@ export const api = {
     req<{ code: string }>(`/api/user-stories/${encodeURIComponent(code)}?reason=${encodeURIComponent(reason)}`, { method: 'DELETE' }),
   saveUserStory: (code: string, fields: Partial<UserStoryInput>, reason: string, create = false) =>
     req<{ code: string; changed: string[] }>(`/api/user-stories/${encodeURIComponent(code)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields, reason, create }) }),
+  startTesting: () => req<{ available: boolean }>('/api/start-testing'),
+  startTestingUsed: () => post('/api/start-testing'),
   testData: () => req<{ categories: string[]; items: TestDataItem[] }>('/api/test-data'),
   createTestData: (b: TestDataInput) => post('/api/test-data', b) as Promise<{ id: number }>,
   updateTestData: (id: number, b: Partial<TestDataInput>) => req<any>(`/api/test-data/${id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),

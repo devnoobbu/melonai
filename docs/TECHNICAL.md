@@ -77,6 +77,7 @@ projects/<slug>/
 - A new project is copied from `server/project-template/`.
 - Every API request must name its project: header `x-melon-project: <slug>`, or `?project=<slug>` for images and downloads. A request without a project is refused.
 - The slug is made from the name at creation and never changes, even when the project is renamed.
+- **Start testing** (`dashboard/src/StartTesting.tsx`) is a one-time form per project that only fills existing places: knowledge, the test data rows with `BASE_URL` / `TEST_USERNAME` / `TEST_PASSWORD`, then a new Melon Chat with the first prompt (the password is never in it). `server/start-testing.ts` offers it until it was used (`meta.start_testing_used`) and while the project has no test cases.
 - Deleting a project removes its whole folder (the UI asks the user to type the project name).
 
 ### 2.2 Runs
