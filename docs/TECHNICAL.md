@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | Melon QA technical documentation |
-| Document version | 1.0 |
+| Document version | 1.1 |
 | System version | 1.0.0 (`package.json`) |
 | Last updated | 2026-12-18 |
 | Audience | Developers, QA engineers, whoever installs or maintains Melon QA |
@@ -14,6 +14,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 1.0 | 2026-12-18 | Melon QA team | First full version: architecture, setup, data, API, automation, Melon Chat, security, troubleshooting |
+| 1.1 | 2026-12-18 | Melon QA team | Version control: the `projects/` folder is no longer tracked in git |
 
 > Change this table every time the document changes: add a row, raise the version (1.0 → 1.1 for small edits, 2.0 for a rewrite), and commit the document together with the code change it describes.
 
@@ -265,6 +266,7 @@ npx tsc --noEmit -p .
 
 - The code is a git repository; work on `main` or a feature branch, commit with a clear message.
 - **Not in git** (see `.gitignore`): `node_modules/`, `.env`, `.auth/`, `test-results/`, `playwright-report/`, `data/` (all project databases, chats, screenshots), `dashboard/dist/`.
+- **`projects/` is not in git either** (since 2026-12-18): each person keeps their own projects (specs, config and data) on their computer. Copy the whole `projects/<slug>/` folder to move or share one (Settings → Backup saves only its database, not its tests or config); a new project is created from `server/project-template/`.
 - System version: `version` in `package.json` (currently 1.0.0). Raise it with each release (`npm version patch|minor|major` creates the commit and tag).
 - Documentation versions: the "Document history" table at the top of this file and of the user manual. Update them in the same commit as the change.
 
