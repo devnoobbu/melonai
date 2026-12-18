@@ -85,7 +85,21 @@ export default function ProjectShell() {
       }
     } catch (e) { setError((e as Error).message); setProjects((p) => p ?? []); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  // First load: the API may still be starting (npm run platform starts it alongside the UI, and
+  // Vite answers 502 Bad Gateway until it listens), so retry for a few seconds before showing an error.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      for (let attempt = 1; !cancelled; attempt++) {
+        try { await projectsApi.list(); break; } catch {
+          if (attempt >= 15) break;
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      }
+      if (!cancelled) await load();
+    })();
+    return () => { cancelled = true; };
+  }, [load]);
 
   const open = (slug: string) => {
     setAiOpen(false);
