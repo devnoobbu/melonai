@@ -77,7 +77,7 @@ projects/<slug>/
 - A new project is copied from `server/project-template/`.
 - Every API request must name its project: header `x-melon-project: <slug>`, or `?project=<slug>` for images and downloads. A request without a project is refused.
 - The slug is made from the name at creation and never changes, even when the project is renamed.
-- **Start testing** (`dashboard/src/StartTesting.tsx`) is a one-time form per project that only fills existing places: knowledge, the test data rows with `BASE_URL` / `TEST_USERNAME` / `TEST_PASSWORD`, then a new Melon Chat with the first prompt (the password is never in it). `server/start-testing.ts` offers it until it was used (`meta.start_testing_used`) and while the project has no test cases.
+- **Start testing** (`dashboard/src/StartTesting.tsx`) is a form for a new project that only fills existing places: knowledge, the test data rows with `BASE_URL` / `TEST_USERNAME` / `TEST_PASSWORD`, then a new Melon Chat with the first prompt (the password is never in it). `server/start-testing.ts` calls a project new until the form was used (`meta.start_testing_used`) or it has test cases; after that the form asks to confirm, and a different website is saved next to the first one as `BASE_URL_2` / `TEST_USERNAME_2` / `TEST_PASSWORD_2` (then `_3`...), so the existing tests keep theirs.
 - Deleting a project removes its whole folder (the UI asks the user to type the project name).
 
 ### 2.2 Runs
@@ -87,7 +87,7 @@ projects/<slug>/
 - A test belongs to a case when its title starts with the ID: `TC-001`, `E2E-001`, `SAN-001`, `UAM-001`.
 - A skipped test (`test.skip(cond, reason)` or `blocked(reason)` from `tests/helpers/blocked.ts`) is stored as **Blocked**, never Passed.
 - Before every run the project database is snapshotted to `data/backups/` (20 newest kept).
-- The project's test data rows that have an automation variable (e.g. `BASE_URL`, `TEST_USERNAME`, `TEST_PASSWORD`) become environment variables of the run (read in `playwright.config.ts`). A value already set in the shell wins.
+- The project's test data rows that have an automation variable (e.g. `BASE_URL`, `TEST_USERNAME`, `TEST_PASSWORD`) become environment variables of the run (read in `playwright.config.ts`). A value already set in the shell wins. The configured `baseURL` is always `BASE_URL`; specs for another website of the same project open `process.env.BASE_URL_2` (`_3`...) themselves.
 
 | Track | Tab | Playwright project | IDs | Notes |
 |---|---|---|---|---|
@@ -143,7 +143,7 @@ Open **http://localhost:3001** (or :5173 in dev mode).
 
 1. **Step 1 · Connect Claude Code or Codex** — install and log in to at least one (AI Integration page shown inline). The page re-checks every 5 s.
 2. **Step 2 · Create your first project** — name and optional description.
-3. Fill **Project → Test data**: `BASE_URL` under Environments, the test account and password under Accounts.
+3. Fill **Project → Test data**: `BASE_URL` under Environments, the test account and password under Accounts. Or click **🚀 Start testing**, which fills these in and starts the AI.
 
 ### 3.5 Running tests without the dashboard
 
@@ -206,7 +206,7 @@ All routes need `x-melon-project` (except `/api/projects`). JSON in and out.
 | Projects | `GET/POST /projects`, `PUT/DELETE /projects/:slug` |
 | Test cases | `GET /test-cases`, `GET /test-case-fields`, `GET/PUT /test-cases/:id` (`{fields, reason}`), `POST /test-cases`, `GET /test-cases/:id/history`, `GET /test-cases/:id/timeline`, `POST /test-cases/:id/notes`, `PUT /test-cases/:id/result` (`Passed/Failed/Blocked/Not Run`), `DELETE /test-cases/:id/result`, `PUT /test-cases/locked`, `PUT /test-cases/:id/reviewed` |
 | Trash | `GET /trash`, `POST /test-cases/:id/trash`, `DELETE /trash/:id` (restore) |
-| Groups | `GET/POST /groups`, `PUT/DELETE /groups/:id`, `POST /groups/assign` (`{ids, groupIds, remove?}`) |
+| Groups | `GET/POST /groups`, `PUT/DELETE /groups/:id`, `POST /groups/assign` (`{ids, groupIds, remove?}`). Every project database gets Regression, Happy Path, Performance, Security and Edge once (`PREMADE` in `server/groups.ts`, `meta.premade_groups`) |
 | Import / export | `POST /import`, `POST /import/upload`, `GET /export`, `GET /case-exports`, `GET /case-exports/:id/file` |
 | Runs (SIT) | `GET/POST /runs`, `GET /runs/:id`, `POST /runs/:id/rerun`, `POST /runs/cancel`, `POST /runs/:id/trace/:caseId`, `GET /status` |
 | Auto-review | `GET/POST /runs/:id/auto-review`, `GET /auto-review/next`, `POST /auto-review/:id/start`, `POST /auto-review/:id/finish` |

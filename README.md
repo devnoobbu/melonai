@@ -14,7 +14,7 @@ projects/<name>/
   project.json          name, description, created
 ```
 - Every request names its project (header `x-melon-project`, or `?project=` for images and downloads); a request with no project is refused.
-- **🚀 Start testing** (top right, once per new project): a form for the website, a test login, notes and documents. It saves them in Test data and Knowledge and opens a Melon Chat that discovers the website, writes the test cases, automates and runs them.
+- **🚀 Start testing** (top right, best for a new project; one that is already being tested asks you to confirm first): a form for the website, a test login, notes and documents. It saves them in Test data and Knowledge and opens a Melon Chat that discovers the website, writes the test cases, automates and runs them.
 - Runs take turns across projects: while one project runs, another project's run waits to be started.
 - The folder name (slug) is made from the project name when you add it and does not change when you rename the project.
 
